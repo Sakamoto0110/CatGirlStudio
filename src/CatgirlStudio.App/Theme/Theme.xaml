@@ -145,6 +145,21 @@
             </Setter.Value>
         </Setter>
     </Style>
+    <!-- a secondary action that still belongs to the accent ("Adicionar à fila") -->
+    <Style x:Key="Soft" TargetType="Button" BasedOn="{StaticResource ButtonBase}">
+        <Setter Property="Background" Value="{DynamicResource AccentSoft}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+        <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Padding" Value="16,8" />
+    </Style>
+    <!-- small text buttons for quick picks ("Todas", "Limpar") -->
+    <Style x:Key="Mini" TargetType="Button" BasedOn="{StaticResource ButtonBase}">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Padding" Value="10,3" />
+        <Setter Property="Margin" Value="6,0,0,0" />
+        <Setter Property="Foreground" Value="{StaticResource Muted}" />
+    </Style>
     <!-- square icon button (dice) and its toggle twin (lock) -->
     <Style x:Key="Icon" TargetType="ButtonBase" BasedOn="{StaticResource ButtonBase}">
         <Setter Property="Width" Value="32" />

@@ -68,6 +68,27 @@ copy action are still available.
    generation prompt. Change the fields and review **Ajuste rápido** before
    applying the edit to the selected image. Favorites save reusable setups.
 
+### Image batches
+
+Click **Lote** next to **Gerar imagem** to create several variations at once.
+Choose how to create them:
+
+- **Imagens novas** builds a new prompt for each variation from the current fields.
+- **Ajustes da imagem escolhida** edits the image selected in the studio and
+  changes only the chosen option. Use it to keep the same face across an
+  expression set.
+
+Choose what changes: expression, pose, background, ready outfit, or repeated
+copies of the same prompt. Select the options and add them to the queue. Pose
+variations apply pose defaults the same way as selecting a pose, so lock any
+fields you want to keep. Before you generate, the queue shows each variation,
+its prompt or edit request, and the estimated total cost.
+
+The batch sends two requests at a time and saves each image as soon as it
+arrives. A failed item keeps its error message and can be retried on its own.
+Each image's JSON sidecar records the batch ID, item number, and label. Closing
+the batch window only hides it, so the batch keeps running.
+
 Use **Roupa → Peças** to combine garments, underlayers, and accessories. Nightgowns
 appear under **Parte de cima** and replace the separate bottom while selected.
 Use **Outra cor…** on a supported color field to enter a custom hex color.

@@ -12,7 +12,8 @@ using CatgirlStudio.Core;
 
 namespace CatgirlStudio.App.Views;
 
-/// <summary>Generate and edit through the OpenAI API, show the image, the 2x and the recent ones.</summary>
+/// <summary>Generate and edit through the OpenAI API, show the image, the 2x and the recent ones.
+/// The "Lote" button next to "Gerar" opens the batch window.</summary>
 internal sealed class StudioPanel : UserControl
 {
     static string SettingsFile => Path.Combine(AppPaths.Data, "studio.json");
@@ -21,9 +22,11 @@ internal sealed class StudioPanel : UserControl
     readonly Workbench wb;
     readonly IImageApi api;
     readonly ImageStore store;
+    readonly Generation gen;
     readonly PromptPanel promptPanel;
     readonly ComboBox model, quality, count;
-    readonly Button generate;
+    readonly Button generate, batchButton;
+    BatchWindow? batchWindow;
     readonly TextBlock message = Ui.Text("", "Small", new Thickness(0, 2, 0, 10));
     readonly Image picture = new() { Stretch = Stretch.Uniform };
     readonly TextBlock caption = Ui.Text("", "Small", new Thickness(0, 10, 0, 6));
@@ -39,12 +42,21 @@ internal sealed class StudioPanel : UserControl
     StoredImage? current;
     List<StoredImage> gallery = [];
     bool busy;
-    double spent;
     Action? tick;
 
-    // for the --selftest run
+    /// <summary>The image shown (the one quick edits and batch edits start from).</summary>
     internal StoredImage? Current => current;
     internal string Message => message.Text;
+    internal Generation Gen => gen;
+    internal BatchQueue Batch { get; }
+    internal string Model => Chosen(model);
+    internal string Quality => Chosen(quality);
+    internal bool Fake => api.Fake;
+    internal bool HasKey => api.HasKey;
+    /// <summary>The image shown changed.</summary>
+    internal event Action? CurrentChanged;
+    /// <summary>The model or quality changed.</summary>
+    internal event Action? SettingsChanged;
 
     public StudioPanel(Workbench wb, IImageApi api, ImageStore store, PromptPanel promptPanel)
     {
@@ -52,6 +64,8 @@ internal sealed class StudioPanel : UserControl
         this.api = api;
         this.store = store;
         this.promptPanel = promptPanel;
+        gen = new Generation(api, store);
+        Batch = new BatchQueue(gen);
 
         model = Ui.Combo(Pricing.Models.Cast<object>(), o => ((KeyValuePair<string, string>)o).Value);
         quality = Ui.Combo(Pricing.Qualities, o => (string)o);
@@ -59,7 +73,7 @@ internal sealed class StudioPanel : UserControl
         model.SelectedIndex = 0;
         quality.SelectedIndex = 1;
         count.SelectedIndex = 0;
-        foreach (var c in new[] { model, quality, count }) c.SelectionChanged += (_, _) => { RefreshLabels(); SaveSettings(); };
+        foreach (var c in new[] { model, quality, count }) c.SelectionChanged += (_, _) => { RefreshLabels(); SaveSettings(); SettingsChanged?.Invoke(); };
 
         var options = new Grid { Margin = new Thickness(0, 12, 0, 0) };
         for (var i = 0; i < 3; i++) options.ColumnDefinitions.Add(new ColumnDefinition());
@@ -75,6 +89,15 @@ internal sealed class StudioPanel : UserControl
         generate = Ui.IconTextButton(Ui.IconSparkle, "Gerar imagem", primary: true, async (_, _) => await Generate());
         generate.HorizontalAlignment = HorizontalAlignment.Stretch;
         generate.Margin = new Thickness(0, 14, 0, 8);
+        batchButton = Ui.IconTextButton(Ui.IconLayers, "Lote", click: (_, _) => ShowBatch());
+        batchButton.Margin = new Thickness(8, 14, 0, 8);
+        batchButton.ToolTip = "Várias variações de uma vez: expressões, poses, fundos ou roupas, com o custo antes de gerar";
+        var generateRow = new Grid();
+        generateRow.ColumnDefinitions.Add(new ColumnDefinition());
+        generateRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        Grid.SetColumn(batchButton, 1);
+        generateRow.Children.Add(generate);
+        generateRow.Children.Add(batchButton);
 
         var frame = new Border
         {
@@ -130,7 +153,7 @@ internal sealed class StudioPanel : UserControl
         // the image above, the recent ones below; the line between them drags
         var star = new GridLength(1, GridUnitType.Star);
         var top = Ui.Rows(
-            (title, GridLength.Auto), (options, GridLength.Auto), (generate, GridLength.Auto), (message, GridLength.Auto),
+            (title, GridLength.Auto), (options, GridLength.Auto), (generateRow, GridLength.Auto), (message, GridLength.Auto),
             (frame, star), (caption, GridLength.Auto), (captionActions, GridLength.Auto), (upscaleBar, GridLength.Auto));
         var bottom = Ui.Rows((Ui.Text("Geradas recentemente", "H2"), GridLength.Auto), (thumbsScroll, star));
         Content = Layout.SplitRows("studioSplit", top, bottom, defaultTop: 0.72, minTop: 360, minBottom: 130);
@@ -138,6 +161,9 @@ internal sealed class StudioPanel : UserControl
         promptPanel.ApplyButton.Click += async (_, _) => await ApplyEdit();
         ticker.Tick += (_, _) => tick?.Invoke();
         wb.Changed += RefreshLabels;
+        // batch images land in the gallery as they arrive
+        store.Saved += _ => LoadGallery();
+        Batch.Changed += RefreshBatchButton;
 
         LoadSettings();
         LoadGallery();
@@ -152,27 +178,21 @@ internal sealed class StudioPanel : UserControl
         _ => t?.ToString() ?? ""
     } : "";
 
-    string FormatNow => wb.Sel.Values.GetValueOrDefault("format") is { } f && Pricing.Sizes.ContainsKey(f) ? f : "portrait";
-
-    static void SetLabel(Button b, string text)
-    {
-        if (b.Content is StackPanel { Children: [_, TextBlock t] }) t.Text = text;
-        else b.Content = text;
-    }
+    string FormatNow => Generation.FormatOf(wb.Sel);
 
     void RefreshLabels()
     {
         var n = int.Parse(Chosen(count) is { Length: > 0 } s ? s : "1");
-        SetLabel(generate, (n == 1 ? "Gerar imagem" : $"Gerar {n} imagens") + "  ·  ~" + Pricing.Money(Pricing.Estimate(Chosen(quality), Pricing.Sizes[FormatNow], n), api.Fake));
+        Ui.SetText(generate, (n == 1 ? "Gerar imagem" : $"Gerar {n} imagens") + "  ·  ~" + Pricing.Money(Pricing.Estimate(Chosen(quality), Pricing.Sizes[FormatNow], n), api.Fake));
         generate.IsEnabled = !busy && api.HasKey;
         var apply = promptPanel.ApplyButton;
-        SetLabel(apply, "Aplicar nesta imagem  ·  ~" + Pricing.Money(Pricing.Estimate(Chosen(quality), current?.Size ?? Pricing.Sizes[FormatNow], 1), api.Fake) + " + entrada");
+        Ui.SetText(apply, "Aplicar nesta imagem  ·  ~" + Pricing.Money(Pricing.Estimate(Chosen(quality), current?.Size ?? Pricing.Sizes[FormatNow], 1), api.Fake) + " + entrada");
         apply.IsEnabled = current != null && !busy && api.HasKey;
         apply.ToolTip = current != null ? "Manda a imagem escolhida e o pedido de ajuste para a API" : "Gere ou escolha uma imagem primeiro";
         var tta = ttaChip.IsChecked == true;
         var done = current is null ? null : store.UpscaledPath(current, scale, tta);
         var name = $"{scale}x" + (tta ? " com TTA" : "");
-        SetLabel(upscale, done is null ? "Ampliar " + name : "Abrir " + name);
+        Ui.SetText(upscale, done is null ? "Ampliar " + name : "Abrir " + name);
         upscale.IsEnabled = !busy && current != null;
         var size = current is null ? "" : SizeTimes(current.ShownSize, scale);
         upscale.ToolTip = done ?? $"Limpa a transparência e amplia {name}{size} com o Real-ESRGAN, no seu PC (não custa nada)";
@@ -189,20 +209,8 @@ internal sealed class StudioPanel : UserControl
     internal async Task Generate()
     {
         if (busy) return;
-        var snap = wb.Sel.Clone();
-        var fmt = FormatNow;
-        var handEdited = wb.ManualPrompt is not null;
-        var body = new JsonObject
-        {
-            ["model"] = Chosen(model),
-            ["prompt"] = wb.PromptText,
-            ["size"] = Pricing.Sizes[fmt],
-            ["quality"] = Chosen(quality),
-            ["background"] = snap.Values.GetValueOrDefault("background") == "transparent" ? "transparent" : "opaque",
-            ["output_format"] = "png",
-            ["n"] = int.Parse(Chosen(count))
-        };
-        await Run("Gerando", "generations", body, "generate", snap, null, Pricing.Crops.TryGetValue(fmt, out var c) ? c : null, handEdited);
+        var request = Generation.New(wb.Sel.Clone(), wb.PromptText, Chosen(model), Chosen(quality), int.Parse(Chosen(count)), wb.ManualPrompt is not null);
+        await Run("Gerando", request);
     }
 
     internal async Task ApplyEdit()
@@ -212,23 +220,10 @@ internal sealed class StudioPanel : UserControl
         // the request as it reads in the quick-edit box, which may have been edited by hand
         var req = promptPanel.EditText;
         if (req.Length == 0) { Say("Nada mudou desde esta imagem: troque alguma opção primeiro.", error: true); return; }
-        const string Lead = "Edit the last image.";
-        var prompt = req.StartsWith(Lead) ? "Edit this image." + req[Lead.Length..] : req;
-        var body = new JsonObject
-        {
-            ["model"] = Chosen(model),
-            ["prompt"] = prompt,
-            ["size"] = current.Size,
-            ["quality"] = Chosen(quality),
-            ["background"] = current.Background,
-            ["output_format"] = "png",
-            ["n"] = 1,
-            ["images"] = new JsonArray(new JsonObject { ["image_url"] = "data:image/png;base64," + Convert.ToBase64String(await File.ReadAllBytesAsync(current.Path)) })
-        };
-        await Run("Ajustando", "edits", body, "edit", wb.Sel.Clone(), current.Id, current.Crop);
+        await Run("Ajustando", await Generation.EditOf(current, req, wb.Sel.Clone(), Chosen(model), Chosen(quality)));
     }
 
-    async Task Run(string label, string endpoint, JsonObject body, string kind, Selection snap, string? parent, (int W, int H)? crop, bool handEdited = false)
+    async Task Run(string label, ImageRequest request)
     {
         busy = true;
         RefreshLabels();
@@ -238,39 +233,11 @@ internal sealed class StudioPanel : UserControl
         ticker.Start();
         try
         {
-            var result = await api.PostAsync(endpoint, body, CancellationToken.None);
-            var total = Pricing.CostOf(result.Usage);
-            var each = total is { } t ? Math.Round(t / result.Images.Count, 5) : (double?)null;
-            spent += total ?? 0;
-            StoredImage? first = null;
-            foreach (var png in result.Images)
-            {
-                var meta = new JsonObject
-                {
-                    ["kind"] = kind,
-                    ["created"] = DateTime.Now.ToString("s"),
-                    ["model"] = body["model"]!.GetValue<string>(),
-                    ["quality"] = body["quality"]!.GetValue<string>(),
-                    ["size"] = body["size"]!.GetValue<string>(),
-                    ["background"] = body["background"]!.GetValue<string>(),
-                    ["prompt"] = body["prompt"]!.GetValue<string>(),
-                    ["handEdited"] = handEdited ? true : null, // the prompt was typed by hand, not built from the selection
-                    ["selection"] = snap.ToJson(),
-                    ["parent"] = parent,
-                    ["costUsd"] = each,
-                    ["usage"] = result.Usage?.DeepClone(),
-                    ["requestId"] = result.RequestId,
-                    ["crop"] = crop is { } c ? new JsonArray(c.W, c.H) : null
-                };
-                var bytes = crop is { } size ? Png.CenterCrop(png, size.W, size.H) : png;
-                var saved = store.Save(bytes, meta, snap.PrefabId);
-                first ??= saved;
-            }
-            LoadGallery();
-            SetCurrent(first);
-            wb.SetBaseline(snap);
-            var many = result.Images.Count > 1 ? $" pelas {result.Images.Count} imagens" : "";
-            Say($"Pronto: {Pricing.Money(total, api.Fake)}{many}. Nesta sessão: {Pricing.Money(spent, api.Fake)}.");
+            var outcome = await gen.Run(request); // the gallery reloads as each image is saved
+            SetCurrent(outcome.Images[0]);
+            wb.SetBaseline(request.Selection);
+            var many = outcome.Images.Count > 1 ? $" pelas {outcome.Images.Count} imagens" : "";
+            Say($"Pronto: {Pricing.Money(outcome.Cost, api.Fake)}{many}. Nesta sessão: {Pricing.Money(gen.Spent, api.Fake)}.");
         }
         catch (StudioException e) { Say(e.Message, error: true); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or FormatException or NotSupportedException)
@@ -395,6 +362,30 @@ internal sealed class StudioPanel : UserControl
         MarkCurrent();
         SaveSettings();
         RefreshLabels();
+        CurrentChanged?.Invoke();
+    }
+
+    /* --------------------------------------------------------------- batch */
+
+    /// <summary>Opens the batch window (made once; closing it only hides it, so a batch keeps running).</summary>
+    internal BatchWindow ShowBatch()
+    {
+        batchWindow ??= new BatchWindow(Window.GetWindow(this)!, wb, this);
+        if (!batchWindow.IsVisible) batchWindow.Show();
+        if (batchWindow.WindowState == WindowState.Minimized) batchWindow.WindowState = WindowState.Normal;
+        batchWindow.Activate();
+        return batchWindow;
+    }
+
+    /// <summary>The app is closing: the batch window may close for real.</summary>
+    internal void ReleaseBatchWindow() => batchWindow?.AllowClose();
+
+    void RefreshBatchButton()
+    {
+        var total = Batch.Jobs.Count;
+        var done = Batch.Count(JobState.Done);
+        var waiting = Batch.Count(JobState.Waiting);
+        Ui.SetText(batchButton, Batch.Busy ? $"Lote  {done}/{total}" : waiting > 0 ? $"Lote  ·  {waiting}" : "Lote");
     }
 
     static void Open(string path) => Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });

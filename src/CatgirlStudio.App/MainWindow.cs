@@ -92,6 +92,19 @@ internal sealed class MainWindow : Window
         root.Children.Add(grid);
         Content = root;
         SourceInitialized += (_, _) => ThemeColors.DarkTitleBar(this);
+        Closing += (_, e) =>
+        {
+            var batch = Studio.Batch;
+            var left = batch.Count(JobState.Queued) + batch.Count(JobState.Running);
+            if (left > 0 && MessageBox.Show(this,
+                    $"O lote ainda tem {left} imagem(ns) gerando ou na fila. Fechar agora interrompe o lote, e as que já foram pedidas podem ser cobradas mesmo assim.",
+                    "Fechar o Catgirl Studio", MessageBoxButton.OKCancel, MessageBoxImage.Warning) != MessageBoxResult.OK)
+            {
+                e.Cancel = true;
+                return;
+            }
+            Studio.ReleaseBatchWindow();
+        };
     }
 
     // poses | character sheet (takes the rest) | prompt | image

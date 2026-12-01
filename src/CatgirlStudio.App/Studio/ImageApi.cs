@@ -93,9 +93,17 @@ internal sealed class FakeImages : IImageApi
     public bool Fake => true;
     public bool HasKey => true;
 
+    /// <summary>For the self-test: how many of the next requests fail, the way an API error would.</summary>
+    public int FailNext { get; set; }
+
     public async Task<ApiResult> PostAsync(string endpoint, JsonObject body, CancellationToken ct)
     {
         await Task.Delay(1200, ct);
+        if (FailNext > 0)
+        {
+            FailNext--;
+            throw new StudioException("Falha simulada do modo de teste (como um erro da OpenAI).");
+        }
         var size = body["size"]!.GetValue<string>().Split('x').Select(int.Parse).ToArray();
         var transparent = body["background"]?.GetValue<string>() == "transparent";
         var prompt = body["prompt"]!.GetValue<string>();
