@@ -20,8 +20,32 @@ internal static class Ui
     public const string IconDice = "", IconLock = "", IconUnlock = "", IconCopy = "",
         IconOpen = "", IconFolder = "", IconSparkle = "", IconSearch = "";
 
+    public const string IconAdd = "", IconClose = "", IconRetry = "", IconStop = "",
+        IconPlay = "", IconLayers = "", IconError = "", IconFace = "", IconPerson = "",
+        IconPicture = "", IconPalette = "", IconRepeat = "", IconEdit = "";
+
+    static readonly FontFamily IconFont = new("Segoe Fluent Icons, Segoe MDL2 Assets");
+
     public static TextBlock Text(string text, string style = "Small", Thickness? margin = null) =>
         new() { Text = text, Style = Style(style), Margin = margin ?? new Thickness(0) };
+
+    /// <summary>An icon glyph on its own, centered.</summary>
+    public static TextBlock Glyph(string glyph, double size, string brush = "Muted") => new()
+    {
+        Text = glyph,
+        FontFamily = IconFont,
+        FontSize = size,
+        Foreground = Res<Brush>(brush),
+        HorizontalAlignment = HorizontalAlignment.Center,
+        VerticalAlignment = VerticalAlignment.Center
+    };
+
+    /// <summary>Changes a button's text, keeping its icon.</summary>
+    public static void SetText(Button b, string text)
+    {
+        if (b.Content is StackPanel { Children: [_, TextBlock t] }) t.Text = text;
+        else b.Content = text;
+    }
 
     public static Button Button(string text, bool primary = false, RoutedEventHandler? click = null)
     {
@@ -30,16 +54,18 @@ internal static class Ui
         return b;
     }
 
-    /// <summary>A button with an icon glyph next to the text.</summary>
-    public static Button IconTextButton(string glyph, string text, bool primary = false, RoutedEventHandler? click = null)
+    /// <summary>A button with an icon glyph next to the text; <paramref name="style"/> overrides
+    /// Primary/Ghost ("Soft", "Mini").</summary>
+    public static Button IconTextButton(string glyph, string text, bool primary = false, RoutedEventHandler? click = null, string? style = null)
     {
         var b = Button("", primary, click);
+        if (style is not null) b.Style = Style(style);
         b.Content = new StackPanel
         {
             Orientation = Orientation.Horizontal,
             Children =
             {
-                new TextBlock { Text = glyph, FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"), FontSize = 13, Margin = new Thickness(0, 1, 8, 0), VerticalAlignment = VerticalAlignment.Center },
+                new TextBlock { Text = glyph, FontFamily = IconFont, FontSize = 13, Margin = new Thickness(0, 1, 8, 0), VerticalAlignment = VerticalAlignment.Center },
                 new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center }
             }
         };

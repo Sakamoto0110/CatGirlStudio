@@ -141,6 +141,54 @@ internal static class SelfTest
             await st.ApplyEdit();
             log.Add("  applied hand-edited request -> " + st.Current!.Prompt.Contains("heart-shaped highlight") + " | " + st.Message + " | box: " + window.Prompt.EditText.Replace("\n", " / "));
 
+            // batch: an expression set and three copies as new images, one forced failure retried on
+            // its own, then expression edits of a chosen image; every image carries the batch id
+            wb.UseBuiltPrompt();
+            wb.SelectPrefab("retrato");
+            var q = st.Batch;
+            var fake = (FakeImages)st.Gen.Api;
+            var bw = st.ShowBatch();
+            bw.PickAndAdd(Variants.Expression, ["happy", "pout", "teary"]);
+            bw.PickAndAdd(Variants.Repeat, []);
+            log.Add("batch planned: " + string.Join(" | ", q.Jobs.Select(j => $"{j.Number} {j.Kind}: {j.Label}")));
+            log.Add("  expression prompts all different: " + (q.Jobs.Take(3).Select(j => j.Prompt).Distinct().Count() == 3) + " | run button: " + bw.RunLabel);
+            await Task.Delay(500);
+            App.Snap(bw, report + "-batch-planned.png");
+            fake.FailNext = 1;
+            q.Start(st.Model, st.Quality);
+            log.Add("  started -> running " + q.Count(JobState.Running) + ", queued " + q.Count(JobState.Queued));
+            await Task.Delay(2000); // the first two are in, the next two are generating
+            App.Snap(bw, report + "-batch-running.png");
+            App.Snap(st, report + "-studio-running.png");
+            await Until(() => !q.Busy);
+            var failed = q.Jobs.Where(j => j.State == JobState.Failed).ToList();
+            log.Add("  finished -> done " + q.Count(JobState.Done) + ", failed " + failed.Count + ": " + failed.FirstOrDefault()?.Error + " | run button: " + bw.RunLabel);
+            bw.SelectJob(failed[0]);
+            await Task.Delay(400);
+            App.Snap(bw, report + "-batch-failed.png");
+            q.Retry(failed[0], st.Model, st.Quality);
+            await Until(() => !q.Busy);
+            log.Add("  retried that one -> done " + q.Count(JobState.Done) + "/" + q.Jobs.Count +
+                ", files saved: " + q.Jobs.All(j => j.Image is { } i && File.Exists(i.Path)) +
+                ", tagged with batch " + q.Id + ": " + q.Jobs.All(j => j.Image?.BatchId == q.Id) +
+                ", spent " + Pricing.Money(q.Spent, true));
+
+            var happy = q.Jobs[0].Image!;
+            st.Pick(happy);
+            q.Clear();
+            bw.UseEdits(true);
+            bw.PickAndAdd(Variants.Expression, ["happy", "surprised", "shy"]);
+            log.Add("edits of the chosen image -> " + bw.Said + " | " + string.Join(" | ", q.Jobs.Select(j => $"{j.Kind}: {j.Label}")));
+            log.Add("  request: " + q.Jobs[0].Prompt.Replace("\n", " / "));
+            q.Start(st.Model, st.Quality);
+            await Until(() => !q.Busy);
+            log.Add("  done -> " + string.Join(", ", q.Jobs.Select(j => $"{j.State} {j.Image?.Kind} from the chosen one: {j.Image?.Parent == happy.Id}")));
+            bw.SelectJob(q.Jobs[0]);
+            await Task.Delay(500);
+            App.Snap(bw, report + "-batch-edits.png");
+            bw.UseEdits(false);
+            bw.Hide();
+
             // layout: a wide window splits the character sheet in two blocks
             log.Add("window " + (int)window.ActualWidth + " px -> two blocks: " + window.Sheet.TwoBlocks);
             window.Width = 2400;
@@ -161,5 +209,11 @@ internal static class SelfTest
         App.Snap(window, report + ".png");
         File.WriteAllLines(report, log);
         window.Close();
+    }
+
+    static async Task Until(Func<bool> done, int seconds = 60)
+    {
+        var end = DateTime.Now.AddSeconds(seconds);
+        while (!done() && DateTime.Now < end) await Task.Delay(150);
     }
 }

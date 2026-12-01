@@ -49,18 +49,13 @@ CatGirlStudio
 - Prompt copying, OpenAI image generation and edits, local history with JSON
   sidecars, and favorites. One generation request can return several images
   from the same prompt.
+- Image batches. A batch varies the expression, pose, background, or ready
+  outfit, or repeats one setup. Its jobs create new images or edit the chosen
+  image. The batch window previews each variant and the estimated total cost,
+  shows each job's status, keeps completed images when another job fails, and
+  retries failed jobs one at a time.
 - Transparent PNG and wallpaper workflows, plus optional Real-ESRGAN upscaling.
 - A catalog checker and a simulated desktop smoke test.
-
-## Image batches
-
-Queue multiple image jobs in one run. A batch can repeat one setup or contain
-distinct expressions, outfits, poses, or scenarios for the same character.
-Preview the variants and estimated total cost before submitting. Show each
-job's status and keep completed outputs available when another job fails.
-
-**Done when** a creator can queue an NPC expression set, inspect the result of
-each variant, and retry a failed item on its own.
 
 ## Wardrobe, hair, and scenarios
 
