@@ -24,6 +24,8 @@ internal sealed class StoredImage(string id, string path, JsonObject meta)
     /// <summary>A generation whose prompt was edited by hand (not the one the selection builds).</summary>
     public bool HandEdited => Kind == "generate" && Meta["handEdited"] is JsonValue v && v.TryGetValue<bool>(out var b) && b;
     public double? CostUsd => Meta["costUsd"] is JsonValue v && v.TryGetValue<double>(out var d) ? d : null;
+    /// <summary>The batch this image came from, or null.</summary>
+    public string? BatchId => Meta["batch"]?["id"] is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
     public JsonNode? Selection => Meta["selection"];
     public (int W, int H)? Crop => Meta["crop"] is JsonArray a && a.Count == 2 ? (a[0]!.GetValue<int>(), a[1]!.GetValue<int>()) : null;
     public string FileName => System.IO.Path.GetFileName(Path);
@@ -41,6 +43,9 @@ internal sealed partial class ImageStore
         System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "Catgirls", "api");
 
     public string Folder { get; }
+
+    /// <summary>Raised after an image and its .json are on disk (the gallery reloads on it).</summary>
+    public event Action<StoredImage>? Saved;
 
     /// <summary>Where upscaled copies go: 2x, 3x, 4x, with "-tta" when made with TTA.</summary>
     public string UpscaleFolder(int scale, bool tta) => System.IO.Path.Combine(Folder, $"{scale}x" + (tta ? "-tta" : ""));
@@ -76,6 +81,7 @@ internal sealed partial class ImageStore
         File.WriteAllText(System.IO.Path.Combine(Folder, id + ".json"), meta.ToJsonString(Pretty));
         var img = new StoredImage(id, path, meta);
         ThumbPath(img);
+        Saved?.Invoke(img);
         return img;
     }
 

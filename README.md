@@ -68,8 +68,47 @@ copy action are still available.
    generation prompt. Change the fields and review **Ajuste rápido** before
    applying the edit to the selected image. Favorites save reusable setups.
 
+### Image batches
+
+Click **Lote** next to **Gerar imagem** to create several variations at once.
+Choose how to create them:
+
+- **Imagens novas** builds a new prompt for each variation from the current fields.
+- **Ajustes da imagem escolhida** edits the image selected in the studio and
+  changes only the chosen option. Use it to keep the same face across an
+  expression set.
+
+Choose what changes: expression, pose, background, ready outfit, or repeated
+copies of the same prompt. Select the options and add them to the queue. Pose
+variations apply pose defaults the same way as selecting a pose, so lock any
+fields you want to keep. Before you generate, the queue shows each variation,
+its prompt or edit request, and the estimated total cost.
+
+The batch sends two requests at a time and saves each image as soon as it
+arrives. A failed item keeps its error message and can be retried on its own.
+Each image's JSON sidecar records the batch ID, item number, and label. Closing
+the batch window only hides it, so the batch keeps running.
+
+### Character and wardrobe
+
 Use **Roupa → Peças** to combine garments, underlayers, and accessories. Nightgowns
 appear under **Parte de cima** and replace the separate bottom while selected.
+The pieces marked **(montar)** under **Montar por partes** are built from
+parts. For example, **Blusa (montar)** lets you choose its fit, fabric,
+sleeves, collar, and trim. **Saia (montar)**, **Calça (montar)**, and
+**Vestido (montar)** add a cut and a length.
+
+To build a hairstyle, set **Penteado** to **Montar por partes**. You can then
+choose the cut, length, texture, bangs, and finish (**Finalização**). The other
+**Penteado** options are ready-made shortcuts. The **Corpo** group sets
+height, build, and drawing proportions. These fields add nothing to the prompt
+until you choose a value.
+
+Long lists, such as backgrounds, hair, colors, and outfit pieces, are split into
+groups. When one of these lists opens, a search box appears. Matching ignores
+case and accents, and searching for a group name shows the whole group. Press
+Enter to select the first match.
+
 Use **Outra cor…** on a supported color field to enter a custom hex color.
 Drag the panel dividers to resize them, or double-click one to reset it.
 

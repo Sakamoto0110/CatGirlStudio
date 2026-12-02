@@ -36,6 +36,9 @@ internal sealed class CharacterSheet : UserControl
     /// <summary>For the self-test: whether the groups sit in two blocks right now.</summary>
     internal bool TwoBlocks => twoBlocks;
 
+    /// <summary>For the self-test: the drop-down of a single-choice field on screen.</summary>
+    internal ComboBox? ComboFor(string key) => rows.OfType<SingleField>().FirstOrDefault(f => f.Key == key)?.Combo;
+
     public CharacterSheet(Workbench wb)
     {
         this.wb = wb;
@@ -152,6 +155,9 @@ internal sealed class SingleField : ContentControl, ISyncView
     readonly TextBlock label;
     bool syncing;
 
+    internal string Key => def.Key;
+    internal ComboBox Combo => combo;
+
     public SingleField(Workbench wb, VarDef def)
     {
         this.wb = wb;
@@ -163,7 +169,7 @@ internal sealed class SingleField : ContentControl, ISyncView
             combo = Ui.ColorCombo(def.Options, picker: true);
             combo.Items.Add(new ComboBoxItem { Content = typed, Tag = PromptEngine.Custom });
         }
-        else combo = Ui.Combo(def.Options.Cast<object>().Append(PromptEngine.Custom), o => o is OptionDef d ? d.Pt : typed);
+        else combo = Ui.Combo(def.Options.Cast<object>().Append(PromptEngine.Custom), o => o is OptionDef d ? d.Pt : typed, Ui.GroupsOf(def.Options));
         CharacterSheet.PassWheel(combo);
         combo.SelectionChanged += (_, _) =>
         {

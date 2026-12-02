@@ -141,6 +141,114 @@ internal static class SelfTest
             await st.ApplyEdit();
             log.Add("  applied hand-edited request -> " + st.Current!.Prompt.Contains("heart-shaped highlight") + " | " + st.Message + " | box: " + window.Prompt.EditText.Replace("\n", " / "));
 
+            // wardrobe by parts and "an" before a vowel, hair by parts, a new scenario, the body fields
+            wb.UseBuiltPrompt();
+            wb.SelectPrefab("retrato");
+            wb.SetOutfit("outfit.mode", "pieces");
+            wb.SetOutfit("outfit.top", "buildblouse");
+            wb.SetOutfit("outfit.top.fit", "oversized");
+            wb.SetOutfit("outfit.top.color", "sage");
+            wb.SetOutfit("outfit.top.fabric", "linen");
+            wb.SetOutfit("outfit.top.sleeve", "bishop");
+            wb.SetOutfit("outfit.top.trim", "embroidery");
+            wb.SetOutfit("outfit.bottom", "buildskirt");
+            wb.SetOutfit("outfit.bottom.skirtShape", "circle");
+            wb.SetOutfit("outfit.bottom.fabric", "corduroy");
+            wb.SetOutfit("outfit.bottom.skirtLength", "midi");
+            wb.SetOutfit("outfit.outer", "none");
+            log.Add("built pieces -> wears: " + Wears());
+            wb.SetOutfit("outfit.top", "blouse");
+            wb.SetOutfit("outfit.top.color", "olive");
+            wb.SetOutfit("outfit.bottom", "buildpants");
+            wb.SetOutfit("outfit.bottom.pantsCut", "wide");
+            log.Add("  olive blouse, built trousers -> wears: " + Wears());
+            string Character() => wb.Result.Text.Split('\n').First(l => l.StartsWith("An adult"));
+            wb.SetValue("hairStyle", "build");
+            wb.SetValue("hairShape", "fishtail");
+            wb.SetValue("hairLength", "waist");
+            wb.SetValue("hairTexture", "silky");
+            wb.SetValue("bangs", "seethrough");
+            wb.SetValue("hairStyling", "framing");
+            log.Add("hair by parts -> " + Character().Split(". ")[0]);
+            foreach (var body in new[] { "height", "build", "proportions" }) wb.SetValue(body, "notset"); // the dice above may have set them
+            log.Add("  body unset -> no body sentence: " + !Character().Contains("She is") + ", fields shown: " + string.Join(",", wb.Result.Used.Where(u => u is "height" or "build" or "proportions")));
+            wb.MarkSent();
+            wb.SetValue("height", "petite");
+            wb.SetValue("build", "soft");
+            wb.SetValue("proportions", "anime");
+            log.Add("body -> " + string.Join(" ", Character().Split(". ").Where(s => s.StartsWith("She is") || s.StartsWith("She has"))));
+            log.Add("  quick edit names: " + string.Join(", ", wb.EditRequest().Changes.Select(c => c.Label)));
+            wb.SetValue("background", "aquarium");
+            log.Add("scenario -> " + wb.Result.Text.Split('\n')[0]);
+            await Task.Delay(300);
+            App.Snap(window.Sheet, report + "-sheet.png");
+
+            // a long list: group headers and the search box
+            var bg = window.Sheet.ComboFor("background")!;
+            var headers = bg.Items.Cast<System.Windows.Controls.ComboBoxItem>().Count(i => i.Tag == Views.ComboSearch.Header);
+            log.Add($"background list -> {headers} groups | 'praia': {Views.ComboSearch.Filter(bg, "praia")} | 'escola' (a group): {Views.ComboSearch.Filter(bg, "escola")} | 'cafe' without the accent: {Views.ComboSearch.Filter(bg, "cafe")} | 'zzz': {Views.ComboSearch.Filter(bg, "zzz")}");
+            Views.ComboSearch.Filter(bg, "");
+            bg.IsDropDownOpen = true;
+            await Task.Delay(600);
+            if (bg.Template.FindName("Search", bg) is System.Windows.Controls.TextBox search) search.Text = "parque";
+            await Task.Delay(400);
+            if (bg.Template.FindName("PART_Popup", bg) is System.Windows.Controls.Primitives.Popup { Child: System.Windows.FrameworkElement list }) App.Snap(list, report + "-search.png");
+            bg.IsDropDownOpen = false;
+            await Task.Delay(300);
+            var hair = window.Sheet.ComboFor("hairShape")!;
+            hair.IsDropDownOpen = true;
+            await Task.Delay(600);
+            if (hair.Template.FindName("PART_Popup", hair) is System.Windows.Controls.Primitives.Popup { Child: System.Windows.FrameworkElement hairList }) App.Snap(hairList, report + "-hair-list.png");
+            hair.IsDropDownOpen = false;
+
+            // batch: an expression set and three copies as new images, one forced failure retried on
+            // its own, then expression edits of a chosen image; every image carries the batch id
+            wb.UseBuiltPrompt();
+            wb.SelectPrefab("retrato");
+            var q = st.Batch;
+            var fake = (FakeImages)st.Gen.Api;
+            var bw = st.ShowBatch();
+            bw.PickAndAdd(Variants.Expression, ["happy", "pout", "teary"]);
+            bw.PickAndAdd(Variants.Repeat, []);
+            log.Add("batch planned: " + string.Join(" | ", q.Jobs.Select(j => $"{j.Number} {j.Kind}: {j.Label}")));
+            log.Add("  expression prompts all different: " + (q.Jobs.Take(3).Select(j => j.Prompt).Distinct().Count() == 3) + " | run button: " + bw.RunLabel);
+            await Task.Delay(500);
+            App.Snap(bw, report + "-batch-planned.png");
+            fake.FailNext = 1;
+            q.Start(st.Model, st.Quality);
+            log.Add("  started -> running " + q.Count(JobState.Running) + ", queued " + q.Count(JobState.Queued));
+            await Task.Delay(2000); // the first two are in, the next two are generating
+            App.Snap(bw, report + "-batch-running.png");
+            App.Snap(st, report + "-studio-running.png");
+            await Until(() => !q.Busy);
+            var failed = q.Jobs.Where(j => j.State == JobState.Failed).ToList();
+            log.Add("  finished -> done " + q.Count(JobState.Done) + ", failed " + failed.Count + ": " + failed.FirstOrDefault()?.Error + " | run button: " + bw.RunLabel);
+            bw.SelectJob(failed[0]);
+            await Task.Delay(400);
+            App.Snap(bw, report + "-batch-failed.png");
+            q.Retry(failed[0], st.Model, st.Quality);
+            await Until(() => !q.Busy);
+            log.Add("  retried that one -> done " + q.Count(JobState.Done) + "/" + q.Jobs.Count +
+                ", files saved: " + q.Jobs.All(j => j.Image is { } i && File.Exists(i.Path)) +
+                ", tagged with batch " + q.Id + ": " + q.Jobs.All(j => j.Image?.BatchId == q.Id) +
+                ", spent " + Pricing.Money(q.Spent, true));
+
+            var happy = q.Jobs[0].Image!;
+            st.Pick(happy);
+            q.Clear();
+            bw.UseEdits(true);
+            bw.PickAndAdd(Variants.Expression, ["happy", "surprised", "shy"]);
+            log.Add("edits of the chosen image -> " + bw.Said + " | " + string.Join(" | ", q.Jobs.Select(j => $"{j.Kind}: {j.Label}")));
+            log.Add("  request: " + q.Jobs[0].Prompt.Replace("\n", " / "));
+            q.Start(st.Model, st.Quality);
+            await Until(() => !q.Busy);
+            log.Add("  done -> " + string.Join(", ", q.Jobs.Select(j => $"{j.State} {j.Image?.Kind} from the chosen one: {j.Image?.Parent == happy.Id}")));
+            bw.SelectJob(q.Jobs[0]);
+            await Task.Delay(500);
+            App.Snap(bw, report + "-batch-edits.png");
+            bw.UseEdits(false);
+            bw.Hide();
+
             // layout: a wide window splits the character sheet in two blocks
             log.Add("window " + (int)window.ActualWidth + " px -> two blocks: " + window.Sheet.TwoBlocks);
             window.Width = 2400;
@@ -161,5 +269,11 @@ internal static class SelfTest
         App.Snap(window, report + ".png");
         File.WriteAllLines(report, log);
         window.Close();
+    }
+
+    static async Task Until(Func<bool> done, int seconds = 60)
+    {
+        var end = DateTime.Now.AddSeconds(seconds);
+        while (!done() && DateTime.Now < end) await Task.Delay(150);
     }
 }

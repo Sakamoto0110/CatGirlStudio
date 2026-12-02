@@ -49,36 +49,30 @@ CatGirlStudio
 - Prompt copying, OpenAI image generation and edits, local history with JSON
   sidecars, and favorites. One generation request can return several images
   from the same prompt.
+- Image batches. A batch varies the expression, pose, background, or ready
+  outfit, or repeats one setup. Its jobs create new images or edit the chosen
+  image. The batch window previews each variant and the estimated total cost,
+  shows each job's status, keeps completed images when another job fails, and
+  retries failed jobs one at a time.
+- A composable wardrobe. Build-by-parts blouses, sweaters, t-shirts, shirts,
+  skirts, trousers, dresses, cardigans, and jackets combine reusable fit,
+  fabric, sleeve, neckline, trim, shape, and length properties. The
+  OutfitEngine checks compatibility, and themed ready outfits are included.
+- A build-by-parts hair editor with cuts, lengths, textures, bangs, and
+  finishing details, plus ready-made looks as shortcuts.
+- About thirty grouped background scenes: plain, home, city, nature, and
+  school.
+- Height, build, and drawing-proportion fields. Favorites, image metadata,
+  and batch variants keep them.
+- Grouped, searchable lists for long catalogs.
 - Transparent PNG and wallpaper workflows, plus optional Real-ESRGAN upscaling.
 - A catalog checker and a simulated desktop smoke test.
 
-## Image batches
+## Masculine characters
 
-Queue multiple image jobs in one run. A batch can repeat one setup or contain
-distinct expressions, outfits, poses, or scenarios for the same character.
-Preview the variants and estimated total cost before submitting. Show each
-job's status and keep completed outputs available when another job fails.
-
-**Done when** a creator can queue an NPC expression set, inspect the result of
-each variant, and retry a failed item on its own.
-
-## Wardrobe, hair, and scenarios
-
-- Expand the wardrobe substantially. Split configurable elements into reusable
-  silhouettes, fabrics, lengths, trims, colors, patterns, and layers where
-  they vary independently. Keep compatibility rules in the OutfitEngine.
-- Extend the existing build-by-parts hair editor with more cuts, lengths,
-  textures, fringes, and styling details. Keep ready-made looks as shortcuts.
-- Add more scenario presets, such as interiors, outdoor locations, and
-  everyday settings. Reuse a character across them with the same identity.
-- Make large catalogs easier to browse through search and grouping.
-
-## Body controls and masculine characters
-
-Add direct control over body size, build, and proportions. Save these as part
-of an NPC's identity and carry them into image variants. Expand the supported
-appearances to masculine characters through the shared character interfaces,
-with applicable hair, wardrobe, and prompt options.
+Support masculine characters through the shared character interfaces, with
+applicable hair, wardrobe, body, and prompt options. Reuse the composable
+wardrobe pieces where they fit, and keep the existing feminine options intact.
 
 ## Consistent NPC generation
 

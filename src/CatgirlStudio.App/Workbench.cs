@@ -73,13 +73,26 @@ internal sealed class Workbench
         Update();
     }
 
-    void ApplyPrefabDefaults(Prefab prefab)
+    void ApplyPrefabDefaults(Prefab prefab) => ApplyPrefabDefaults(prefab, Sel);
+
+    void ApplyPrefabDefaults(Prefab prefab, Selection into)
     {
         // the mascot format belongs to the mascot prefab; leaving it goes back to the portrait format
-        if (!prefab.Defaults.ContainsKey("format") && Sel.Values.GetValueOrDefault("format") == "mascot" && !Locks.Contains("format"))
-            Sel.Values["format"] = "portrait";
+        if (!prefab.Defaults.ContainsKey("format") && into.Values.GetValueOrDefault("format") == "mascot" && !Locks.Contains("format"))
+            into.Values["format"] = "portrait";
         foreach (var (name, value) in prefab.Defaults)
-            if (!Locks.Contains(name)) Engine.ApplyDefault(name, value, Sel);
+            if (!Locks.Contains(name)) Engine.ApplyDefault(name, value, into);
+    }
+
+    /// <summary>The current fields with another pose, as picking that pose would leave them:
+    /// the pose's defaults apply, locked fields stay. Nothing on screen changes.</summary>
+    public Selection WithPose(string prefabId)
+    {
+        var s = Sel.Clone();
+        var prefab = Engine.FindPrefab(prefabId);
+        s.PrefabId = prefab.Id;
+        ApplyPrefabDefaults(prefab, s);
+        return s;
     }
 
     public void SetValue(string name, string id)
@@ -208,6 +221,16 @@ internal sealed class Workbench
     public void LoadSelection(Selection s, string? manualPrompt = null)
     {
         DropManual();
+        Sel = Resolve(s);
+        Result = Engine.Build(Sel);
+        if (manualPrompt is not null && manualPrompt != Result.Text) (ManualPrompt, manualBase) = (manualPrompt, Result.Text);
+        Update();
+    }
+
+    /// <summary>A saved selection (favorite, image) filled in the way loading it fills the fields.
+    /// Nothing on screen changes.</summary>
+    public Selection Resolve(Selection s)
+    {
         var next = Engine.DefaultSelection(Engine.FindPrefab(s.PrefabId).Id);
         // the outfit starts from its defaults: a property the saved selection left at its
         // default (and so did not store) must not keep the value picked since
@@ -217,10 +240,7 @@ internal sealed class Workbench
         foreach (var (k, v) in s.Lists) next.Lists[k] = [.. v];
         next.Custom.Clear();
         foreach (var (k, v) in s.Custom) next.Custom[k] = v;
-        Sel = next;
-        Result = Engine.Build(Sel);
-        if (manualPrompt is not null && manualPrompt != Result.Text) (ManualPrompt, manualBase) = (manualPrompt, Result.Text);
-        Update();
+        return next;
     }
 
     /// <summary>The current selection becomes the base the quick edit compares against.</summary>
