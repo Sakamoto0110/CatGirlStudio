@@ -1,7 +1,7 @@
 # CatGirlStudio roadmap
 
 This roadmap lists planned work by topic. Implementation order and milestones
-are open. **Consistent NPC generation** is a key product goal.
+are open. **Consistent NPCs** remain a key product goal.
 
 ## Planned responsibilities
 
@@ -49,52 +49,51 @@ CatGirlStudio
 - Prompt copying, OpenAI image generation and edits, local history with JSON
   sidecars, and favorites. One generation request can return several images
   from the same prompt.
+- Image batches. A batch varies the expression, pose, background, or ready
+  outfit, or repeats one setup. Its jobs create new images or edit the chosen
+  image. The batch window previews each variant and the estimated total cost,
+  shows each job's status, keeps completed images when another job fails, and
+  retries failed jobs one at a time.
+- A composable wardrobe. Build-by-parts blouses, sweaters, t-shirts, shirts,
+  skirts, trousers, dresses, cardigans, and jackets combine reusable fit,
+  fabric, sleeve, neckline, trim, shape, and length properties. The
+  OutfitEngine checks compatibility, and themed ready outfits are included.
+- A build-by-parts hair editor with cuts, lengths, textures, bangs, and
+  finishing details, plus ready-made looks as shortcuts.
+- About thirty grouped background scenes: plain, home, city, nature, and
+  school.
+- Height, build, and drawing-proportion fields. Favorites, image metadata,
+  and batch variants keep them.
+- Grouped, searchable lists for long catalogs.
+- Cat-girl and human species. Catalog text marks cat-only details, such as
+  ears, a tail, and cat-like body language, so a human woman's prompt leaves
+  them out. Older saved selections load as cat-girls.
+- Reusable NPCs with a name, role, personality, and identity: species, face,
+  hair, and body. An NPC's set starts from a neutral reference portrait.
+  Expressions and outfits are targeted edits of the portrait. New scenes
+  attach it as the character reference. Each image is reviewed side by side
+  with the reference. It is approved or flagged for drift in the face,
+  silhouette, or proportions. For edits on a transparent background, an
+  outline comparison suggests drift. An accepted set is copied to a folder for
+  the NPC, and every image's sidecar names its NPC.
 - Transparent PNG and wallpaper workflows, plus optional Real-ESRGAN upscaling.
 - A catalog checker and a simulated desktop smoke test.
 
-## Image batches
+## Masculine characters
 
-Queue multiple image jobs in one run. A batch can repeat one setup or contain
-distinct expressions, outfits, poses, or scenarios for the same character.
-Preview the variants and estimated total cost before submitting. Show each
-job's status and keep completed outputs available when another job fails.
+Support masculine characters through the shared character interfaces, with
+applicable hair, wardrobe, body, and prompt options. Reuse the composable
+wardrobe pieces where they fit, and keep the existing feminine options intact.
 
-**Done when** a creator can queue an NPC expression set, inspect the result of
-each variant, and retry a failed item on its own.
+## NPC consistency with live images
 
-## Wardrobe, hair, and scenarios
+The NPC workflow is in place and tested with simulated images. Next, generate
+real sets and compare targeted edits with new scenes that use the reference.
+Use the results to tune the reference prompt and the outline thresholds.
 
-- Expand the wardrobe substantially. Split configurable elements into reusable
-  silhouettes, fabrics, lengths, trims, colors, patterns, and layers where
-  they vary independently. Keep compatibility rules in the OutfitEngine.
-- Extend the existing build-by-parts hair editor with more cuts, lengths,
-  textures, fringes, and styling details. Keep ready-made looks as shortcuts.
-- Add more scenario presets, such as interiors, outdoor locations, and
-  everyday settings. Reuse a character across them with the same identity.
-- Make large catalogs easier to browse through search and grouping.
-
-## Body controls and masculine characters
-
-Add direct control over body size, build, and proportions. Save these as part
-of an NPC's identity and carry them into image variants. Expand the supported
-appearances to masculine characters through the shared character interfaces,
-with applicable hair, wardrobe, and prompt options.
-
-## Consistent NPC generation
-
-- Define a shared character interface and add human and cat-girl implementations.
-  Load older saved selections through the cat-girl implementation.
-- Save a reusable NPC identity with defining facial and body traits, body size
-  and proportions, and a linked personality. Store an expression or wardrobe
-  change as a variant of that identity.
-- Evaluate reference images and targeted edits for visual consistency. Review
-  generated variants side by side and flag drift in the face, silhouette, or
-  proportions before accepting the set.
-
-**Done when** a creator can reopen an NPC with its personality and generate
-a neutral portrait, several expressions, and an alternate outfit. The set is
-recognizable as the same character with the same facial features and body
-proportions, and each image points back to the NPC.
+**Done when** several real NPC sets are recognizable as the same character with
+the same facial features and body proportions, and the review records which
+method drifted less.
 
 ## 2D transformations
 

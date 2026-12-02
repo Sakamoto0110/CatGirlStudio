@@ -93,9 +93,17 @@ internal sealed class FakeImages : IImageApi
     public bool Fake => true;
     public bool HasKey => true;
 
+    /// <summary>For the self-test: how many of the next requests fail, the way an API error would.</summary>
+    public int FailNext { get; set; }
+
     public async Task<ApiResult> PostAsync(string endpoint, JsonObject body, CancellationToken ct)
     {
         await Task.Delay(1200, ct);
+        if (FailNext > 0)
+        {
+            FailNext--;
+            throw new StudioException("Falha simulada do modo de teste (como um erro da OpenAI).");
+        }
         var size = body["size"]!.GetValue<string>().Split('x').Select(int.Parse).ToArray();
         var transparent = body["background"]?.GetValue<string>() == "transparent";
         var prompt = body["prompt"]!.GetValue<string>();
@@ -109,10 +117,13 @@ internal sealed class FakeImages : IImageApi
             {
                 if (endpoint == "edits")
                 {
+                    // the attached image, fitted into the size asked for (a scene with a reference
+                    // can be wider than the portrait it starts from)
                     var url = body["images"]![0]!["image_url"]!.GetValue<string>();
                     var parent = Png.Decode(Convert.FromBase64String(url[(url.IndexOf(',') + 1)..]));
-                    (w, h) = (parent.Width, parent.Height);
-                    g.DrawImage(BitmapSource.Create(w, h, 96, 96, PixelFormats.Bgra32, null, parent.Bgra, w * 4), new Rect(0, 0, w, h));
+                    var fit = Math.Min((double)w / parent.Width, (double)h / parent.Height);
+                    var (pw, ph) = (parent.Width * fit, parent.Height * fit);
+                    g.DrawImage(BitmapSource.Create(parent.Width, parent.Height, 96, 96, PixelFormats.Bgra32, null, parent.Bgra, parent.Width * 4), new Rect((w - pw) / 2, (h - ph) / 2, pw, ph));
                 }
                 else
                 {
@@ -122,7 +133,10 @@ internal sealed class FakeImages : IImageApi
                 }
                 var band = endpoint == "edits" ? h * .8 : h * .4;
                 g.DrawRectangle(new SolidColorBrush(Color.FromArgb(230, 20, 20, 30)), null, new Rect(0, band, w, 120));
-                var label = (endpoint == "edits" ? "EDIT: " : $"FAKE {i + 1}  ") + prompt[..Math.Min(prompt.Length, 220)];
+                // a scene with a reference: show the scene, after the lead about the reference
+                var reference = endpoint == "edits" && prompt.StartsWith("Use the attached image");
+                var shown = reference && prompt.IndexOf("\n\n") is var cut and >= 0 ? prompt[(cut + 2)..] : prompt;
+                var label = (endpoint != "edits" ? $"FAKE {i + 1}  " : reference ? "REF: " : "EDIT: ") + shown[..Math.Min(shown.Length, 220)];
                 var text = new FormattedText(label, System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
                     new Typeface("Segoe UI"), 18, Brushes.White, 1.0) { MaxTextWidth = w - 32, MaxTextHeight = 110 };
                 g.DrawText(text, new Point(16, band + 8));

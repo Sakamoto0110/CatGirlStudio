@@ -9,9 +9,9 @@ Start with a pose, customize the character and outfit, then review and
 edit the English prompt. Copy it into another tool or generate and edit
 images through the OpenAI Images API.
 
-The current desktop catalog starts from a cat-girl template. Reusable NPC
-identities are a key goal so one character can appear across a set of
-expressions or outfits while keeping the same face, body, and personality.
+The desktop catalog starts from a cat-girl template, and a character can also
+be a human woman. Reusable NPC identities keep one character across a set of
+expressions, outfits, and scenes with the same face, body, and personality.
 
 The desktop interface is in Brazilian Portuguese. Prompt building, favorites,
 and the image library are local. Generating or editing an image in the app sends
@@ -68,12 +68,90 @@ copy action are still available.
    generation prompt. Change the fields and review **Ajuste rápido** before
    applying the edit to the selected image. Favorites save reusable setups.
 
+### Image batches
+
+Click **Lote** next to **Gerar imagem** to create several variations at once.
+Choose how to create them:
+
+- **Imagens novas** builds a new prompt for each variation from the current fields.
+- **Ajustes da imagem escolhida** edits the image selected in the studio and
+  changes only the chosen option. Use it to keep the same face across an
+  expression set.
+
+Choose what changes: expression, pose, background, ready outfit, or repeated
+copies of the same prompt. Select the options and add them to the queue. Pose
+variations apply pose defaults the same way as selecting a pose, so lock any
+fields you want to keep. Before you generate, the queue shows each variation,
+its prompt or edit request, and the estimated total cost.
+
+The batch sends two requests at a time and saves each image as soon as it
+arrives. A failed item keeps its error message and can be retried on its own.
+Each image's JSON sidecar records the batch ID, item number, and label. Closing
+the batch window only hides it, so the batch keeps running.
+
+### Character and wardrobe
+
 Use **Roupa → Peças** to combine garments, underlayers, and accessories. Nightgowns
 appear under **Parte de cima** and replace the separate bottom while selected.
+The pieces marked **(montar)** under **Montar por partes** are built from
+parts. For example, **Blusa (montar)** lets you choose its fit, fabric,
+sleeves, collar, and trim. **Saia (montar)**, **Calça (montar)**, and
+**Vestido (montar)** add a cut and a length.
+
+**Espécie** switches between a cat-girl and a human woman. A human woman has
+no cat ears or tail, and poses and outfits describe her without them. **Sortear
+campos** keeps the species; use the field's own dice to roll it.
+
+To build a hairstyle, set **Penteado** to **Montar por partes**. You can then
+choose the cut, length, texture, bangs, and finish (**Finalização**). The other
+**Penteado** options are ready-made shortcuts. **Formato dos olhos** and
+**Marca no rosto** add defining facial features. The **Corpo** group sets
+height, build, and drawing proportions. These fields add nothing to the prompt
+until you choose a value.
+
+Long lists, such as backgrounds, hair, colors, and outfit pieces, are split into
+groups. When one of these lists opens, a search box appears. Matching ignores
+case and accents, and searching for a group name shows the whole group. Press
+Enter to select the first match.
+
+### NPCs
+
+Click **NPCs** at the top of the studio to keep a character for reuse. **Nova
+NPC** saves who she is from the fields on screen: species, face, hair, and
+body. Her current outfit becomes her usual outfit. Give her a name, a role,
+and a personality. The window saves them as you type.
+
+1. **Retrato de referência** generates a neutral portrait: facing the viewer,
+   with a calm expression, on a transparent background, in her usual outfit.
+   Choose a framing first. The first portrait becomes her reference. You can
+   also use the image chosen in the studio.
+2. **Variações** start from the reference. Expressions and outfits are targeted
+   edits of it, so only that one thing changes. **Cenas** creates a new image
+   with a new pose, framing, and background, and attaches the reference so she
+   stays the same character. Add the variations to the queue, check the
+   estimated cost, and click **Gerar**.
+
+Each image enters her set for review. Click an image, or click **Revisar**, to
+compare it with the reference side by side. Approve it, or mark what drifted:
+**Rosto**, **Silhueta**, or **Proporções**. For an expression or outfit edit on
+a transparent background, the app compares the outline with the reference and
+suggests a silhouette or proportion change. **Refazer** generates a variation
+again, and **Usar como referência** makes the next variations start from that
+image. When no image remains to review, **Aceitar conjunto** copies the
+approved images to `npcs\<name>` in the image folder, with an `npc.json` that
+lists them.
+
+**Abrir no estúdio** opens her reference portrait in the studio and locks her
+species, face, hair, and body fields. Each NPC image's JSON sidecar names the
+NPC and what the image shows. NPCs are saved in `npcs.json` with the
+favorites.
+
+### Colors, layout, and files
+
 Use **Outra cor…** on a supported color field to enter a custom hex color.
 Drag the panel dividers to resize them, or double-click one to reset it.
 
-By default, state and favorites live in `%AppData%\CatgirlStudio`, and images
+By default, state, favorites, and NPCs live in `%AppData%\CatgirlStudio`, and images
 live in the Windows Pictures folder under `Catgirls\api`. Wallpaper presets crop
 to 2560×1080, 1920×1080, or 1080×1920 on save.
 

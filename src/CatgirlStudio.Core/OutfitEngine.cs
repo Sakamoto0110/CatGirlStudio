@@ -92,6 +92,11 @@ public sealed partial class OutfitEngine : IPromptProvider
     const string ThemePiece = "@theme";
 
     [GeneratedRegex(@"(?<!\{)\{([A-Za-z]+)\}(?!\})")] private static partial Regex PropRx();
+    // "a" right before a property ("a {fit} {color} blouse"): marked, then settled once the
+    // properties are in, so it reads "an oversized..." or "an olive green..." when it should
+    [GeneratedRegex(@"\ba (?=\{[A-Za-z]+\}(?!\}))")] private static partial Regex ArticleRx();
+    [GeneratedRegex("\u0001(?<gap>[\\s" + PromptEngine.EmptyMarker + "]*)(?<next>\\S)")] private static partial Regex MarkedArticleRx();
+    const string ArticleMark = "\u0001";
 
     readonly Catalog catalog;
     public IReadOnlyList<OutfitMode> Modes { get; }
@@ -257,7 +262,8 @@ public sealed partial class OutfitEngine : IPromptProvider
     {
         var template = slot == "underTop" && Mode(s).Id == "pieces" && PieceIn("top", s).Id == "none"
             ? piece.En.Replace(" under her top", "") : piece.En;
-        return PropRx().Replace(template, m =>
+        template = ArticleRx().Replace(template, ArticleMark + " ");
+        var text = PropRx().Replace(template, m =>
         {
             var p = piece.Props.FirstOrDefault(x => x.Key == m.Groups[1].Value);
             if (p is null) return m.Value; // stays visible so the check notices it
@@ -266,6 +272,9 @@ public sealed partial class OutfitEngine : IPromptProvider
             var en = p.Def.Options.First(o => o.Id == id).En;
             return en.Length > 0 ? en : PromptEngine.EmptyMarker; // "with {neckwear}" + nothing -> the "with" goes too
         });
+        text = MarkedArticleRx().Replace(text, m =>
+            ("aeioAEIO".Contains(m.Groups["next"].Value[0]) ? "an" : "a") + m.Groups["gap"].Value + m.Groups["next"].Value);
+        return text.Replace(ArticleMark, "a");
     }
 
     /* ---------------------------------------------------- IPromptProvider */

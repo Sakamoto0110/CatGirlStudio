@@ -18,6 +18,10 @@ internal sealed class MainWindow : Window
     internal StudioPanel Studio { get; }
     internal CharacterSheet Sheet { get; }
     internal PromptPanel Prompt { get; }
+    /// <summary>The saved NPCs, and the queue their sets are made in.</summary>
+    internal NpcBook Npcs { get; }
+    internal BatchQueue NpcQueue { get; }
+    NpcWindow? npcWindow;
 
     public MainWindow(Workbench wb, IImageApi api, ImageStore store)
     {
@@ -50,6 +54,9 @@ internal sealed class MainWindow : Window
         DockPanel.SetDock(brand, Dock.Left);
         top.Children.Add(brand);
         var actions = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        var npcs = Ui.IconTextButton(Ui.IconPeople, "NPCs", click: (_, _) => ShowNpcs());
+        npcs.ToolTip = "Personagens fixas: retrato de referência, expressões, roupas e cenas com o mesmo rosto";
+        actions.Children.Add(npcs);
         actions.Children.Add(Ui.IconTextButton(Ui.IconDice, "Sortear campos", click: (_, _) => wb.RandomizeAll()));
         actions.Children.Add(Ui.Button("Pose aleatória", click: (_, _) => wb.RandomPose()));
         actions.Children.Add(Ui.Button("Restaurar padrão", click: (_, _) => Reset()));
@@ -58,6 +65,8 @@ internal sealed class MainWindow : Window
 
         var prompt = Prompt = new PromptPanel(wb);
         Studio = new StudioPanel(wb, api, store, prompt);
+        Npcs = new NpcBook(wb.Engine);
+        NpcQueue = new BatchQueue(Studio.Gen);
 
         // four cards with draggable gaps between them; the character sheet takes what is left
         var grid = new Grid { Margin = new Thickness(26, 6, 26, 26) };
@@ -92,6 +101,29 @@ internal sealed class MainWindow : Window
         root.Children.Add(grid);
         Content = root;
         SourceInitialized += (_, _) => ThemeColors.DarkTitleBar(this);
+        Closing += (_, e) =>
+        {
+            var left = new[] { Studio.Batch, NpcQueue }.Sum(q => q.Count(JobState.Queued) + q.Count(JobState.Running));
+            if (left > 0 && MessageBox.Show(this,
+                    $"Ainda há {left} imagem(ns) gerando ou na fila (no lote ou nas NPCs). Fechar agora interrompe tudo, e as que já foram pedidas podem ser cobradas mesmo assim.",
+                    "Fechar o Catgirl Studio", MessageBoxButton.OKCancel, MessageBoxImage.Warning) != MessageBoxResult.OK)
+            {
+                e.Cancel = true;
+                return;
+            }
+            Studio.ReleaseBatchWindow();
+            npcWindow?.AllowClose();
+        };
+    }
+
+    /// <summary>Opens the NPC window (made once; closing it only hides it, so images keep coming in).</summary>
+    internal NpcWindow ShowNpcs()
+    {
+        npcWindow ??= new NpcWindow(this, wb, Studio, Npcs, NpcQueue);
+        if (!npcWindow.IsVisible) npcWindow.Show();
+        if (npcWindow.WindowState == WindowState.Minimized) npcWindow.WindowState = WindowState.Normal;
+        npcWindow.Activate();
+        return npcWindow;
     }
 
     // poses | character sheet (takes the rest) | prompt | image

@@ -34,6 +34,11 @@ public sealed partial class PromptEngine
     [GeneratedRegex(@" +([.,;:!?])")] private static partial Regex SpaceBeforePunct();
     [GeneratedRegex(@"\.\.(?!\.)")] private static partial Regex DoubleDot();
     [GeneratedRegex(@"\n{3,}")] private static partial Regex ManyNewlines();
+    // [cat: text | other]: text when the species has the trait, other (or nothing) when it does not
+    [GeneratedRegex(@"\[([a-z]+):([^\[\]|]*)(?:\|([^\[\]]*))?\]")] private static partial Regex TraitRx();
+
+    /// <summary>The variable whose chosen option lists the character's traits ("cat").</summary>
+    public const string SpeciesVar = "species";
 
     public Catalog Catalog { get; }
     /// <summary>Supplies placeholders that are not catalog variables ({{outfit}}).</summary>
@@ -135,8 +140,21 @@ public sealed partial class PromptEngine
     static string JoinList(List<string> items) =>
         items.Count < 2 ? string.Concat(items) : string.Join(", ", items.Take(items.Count - 1)) + " and " + items[^1];
 
+    /// <summary>Whether the chosen species has a trait ("cat" for a cat-girl), for the
+    /// [trait: text | other] parts of a text. A species typed by hand has none of the listed
+    /// traits, so it can describe its own ears or tail; a catalog without species has them all.</summary>
+    public bool HasTrait(Selection s, string trait)
+    {
+        if (!Vars.TryGetValue(SpeciesVar, out var def)) return true;
+        var value = s.Values.GetValueOrDefault(SpeciesVar) ?? def.Default;
+        if (value == Custom) return false;
+        var traits = (def.Find(value) ?? def.Find(def.Default))?.Field("traits") ?? "";
+        return traits.Split(' ', StringSplitOptions.RemoveEmptyEntries).Contains(trait);
+    }
+
     public string Expand(string text, Selection s, HashSet<string>? used, int depth = 0)
     {
+        if (text.Contains('[')) text = TraitRx().Replace(text, m => HasTrait(s, m.Groups[1].Value) ? m.Groups[2].Value : m.Groups[3].Value);
         text = ListRx().Replace(text, m =>
         {
             if (depth > 12) return "";

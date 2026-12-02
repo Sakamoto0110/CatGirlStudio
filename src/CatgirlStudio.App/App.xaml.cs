@@ -41,6 +41,8 @@ public partial class App : Application
         IImageApi api = args.Contains("--fake") ? new FakeImages() : new OpenAiImages();
         var window = new MainWindow(new Workbench(engine), api, new ImageStore(Arg(args, "--out") ?? ImageStore.DefaultFolder));
         MainWindow = window;
+        // the batch window only hides when closed, so the app ends with the main window
+        ShutdownMode = ShutdownMode.OnMainWindowClose;
 
         if (Arg(args, "--screenshot") is { } shot)
             window.ContentRendered += async (_, _) => { await Task.Delay(800); Snap(window, shot); window.Close(); };
@@ -70,6 +72,22 @@ public partial class App : Application
         var dpi = VisualTreeHelper.GetDpi(root);
         var bmp = new RenderTargetBitmap((int)(root.ActualWidth * dpi.DpiScaleX), (int)(root.ActualHeight * dpi.DpiScaleY), dpi.PixelsPerInchX, dpi.PixelsPerInchY, PixelFormats.Pbgra32);
         bmp.Render(root);
+        File.WriteAllBytes(file, Png.Encode(bmp));
+    }
+
+    /// <summary>One element of a window, on the app background, at its own size.</summary>
+    internal static void Snap(FrameworkElement element, string file)
+    {
+        var dpi = VisualTreeHelper.GetDpi(element);
+        var (w, h) = (element.ActualWidth, element.ActualHeight);
+        var visual = new DrawingVisual();
+        using (var g = visual.RenderOpen())
+        {
+            g.DrawRectangle((Brush)Current.FindResource("Surface"), null, new Rect(0, 0, w, h));
+            g.DrawRectangle(new VisualBrush(element), null, new Rect(0, 0, w, h));
+        }
+        var bmp = new RenderTargetBitmap((int)(w * dpi.DpiScaleX), (int)(h * dpi.DpiScaleY), dpi.PixelsPerInchX, dpi.PixelsPerInchY, PixelFormats.Pbgra32);
+        bmp.Render(visual);
         File.WriteAllBytes(file, Png.Encode(bmp));
     }
 }
