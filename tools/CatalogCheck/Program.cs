@@ -28,7 +28,8 @@ foreach (var (file, json, sections) in new[] { ("catalog.json", catalogJson, new
 var catalog = Catalog.Load(catalogJson, prefabsJson);
 var outfit = new OutfitEngine(catalog, outfitsJson);
 var engine = new PromptEngine(catalog, outfit);
-var glitch = new Regex(@"\s[.,]|\.\.|,,|, ,| {2}|\b(?:and|with)[.,]||\{\{|\{[A-Za-z]+\}");
+// spacing and placeholder leftovers, and "a" before a vowel ("a oversized"), which the outfit engine settles
+var glitch = new Regex(@"\s[.,]|\.\.|,,|, ,| {2}|\b(?:and|with)[.,]||\{\{|\{[A-Za-z]+\}|\ba [aeioAEIO]\w");
 bool Bad(string text) => text.Split('\n').Any(glitch.IsMatch);
 Selection Base(Prefab p)
 {

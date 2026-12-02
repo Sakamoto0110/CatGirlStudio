@@ -83,7 +83,8 @@ internal sealed class OutfitEditor : StackPanel, ISyncView
         var slotId = state.Slot.Id;
         var panel = new StackPanel();
 
-        var pieces = Ui.Combo(Outfit.Offered(slotId, wb.Sel), p => ((Piece)p).Pt + (((Piece)p).Theme is not null ? "  ·  do estilo" : ""));
+        var pieces = Ui.Combo(Outfit.Offered(slotId, wb.Sel), p => ((Piece)p).Pt + (((Piece)p).Theme is not null ? "  ·  do estilo" : ""),
+            p => ((Piece)p).Theme is not null ? "Do estilo" : ((Piece)p).Group);
         CharacterSheet.PassWheel(pieces);
         pieces.SelectionChanged += (_, _) =>
         {
@@ -101,7 +102,7 @@ internal sealed class OutfitEditor : StackPanel, ISyncView
                 continue;
             }
             if (!prop.Editable) continue;
-            var combo = prop.Def.IsColor ? Ui.ColorCombo(prop.Options, picker: OutfitEngine.AcceptsHex(prop)) : Ui.Combo(prop.Options, o => ((OptionDef)o).Pt);
+            var combo = prop.Def.IsColor ? Ui.ColorCombo(prop.Options, picker: OutfitEngine.AcceptsHex(prop)) : Ui.Combo(prop.Options, o => ((OptionDef)o).Pt, Ui.GroupsOf(prop.Options));
             CharacterSheet.PassWheel(combo);
             var key = $"outfit.{slotId}.{prop.Key}";
             combo.SelectionChanged += (_, _) =>

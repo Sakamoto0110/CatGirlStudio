@@ -141,6 +141,66 @@ internal static class SelfTest
             await st.ApplyEdit();
             log.Add("  applied hand-edited request -> " + st.Current!.Prompt.Contains("heart-shaped highlight") + " | " + st.Message + " | box: " + window.Prompt.EditText.Replace("\n", " / "));
 
+            // wardrobe by parts and "an" before a vowel, hair by parts, a new scenario, the body fields
+            wb.UseBuiltPrompt();
+            wb.SelectPrefab("retrato");
+            wb.SetOutfit("outfit.mode", "pieces");
+            wb.SetOutfit("outfit.top", "buildblouse");
+            wb.SetOutfit("outfit.top.fit", "oversized");
+            wb.SetOutfit("outfit.top.color", "sage");
+            wb.SetOutfit("outfit.top.fabric", "linen");
+            wb.SetOutfit("outfit.top.sleeve", "bishop");
+            wb.SetOutfit("outfit.top.trim", "embroidery");
+            wb.SetOutfit("outfit.bottom", "buildskirt");
+            wb.SetOutfit("outfit.bottom.skirtShape", "circle");
+            wb.SetOutfit("outfit.bottom.fabric", "corduroy");
+            wb.SetOutfit("outfit.bottom.skirtLength", "midi");
+            wb.SetOutfit("outfit.outer", "none");
+            log.Add("built pieces -> wears: " + Wears());
+            wb.SetOutfit("outfit.top", "blouse");
+            wb.SetOutfit("outfit.top.color", "olive");
+            wb.SetOutfit("outfit.bottom", "buildpants");
+            wb.SetOutfit("outfit.bottom.pantsCut", "wide");
+            log.Add("  olive blouse, built trousers -> wears: " + Wears());
+            string Character() => wb.Result.Text.Split('\n').First(l => l.StartsWith("An adult"));
+            wb.SetValue("hairStyle", "build");
+            wb.SetValue("hairShape", "fishtail");
+            wb.SetValue("hairLength", "waist");
+            wb.SetValue("hairTexture", "silky");
+            wb.SetValue("bangs", "seethrough");
+            wb.SetValue("hairStyling", "framing");
+            log.Add("hair by parts -> " + Character().Split(". ")[0]);
+            foreach (var body in new[] { "height", "build", "proportions" }) wb.SetValue(body, "notset"); // the dice above may have set them
+            log.Add("  body unset -> no body sentence: " + !Character().Contains("She is") + ", fields shown: " + string.Join(",", wb.Result.Used.Where(u => u is "height" or "build" or "proportions")));
+            wb.MarkSent();
+            wb.SetValue("height", "petite");
+            wb.SetValue("build", "soft");
+            wb.SetValue("proportions", "anime");
+            log.Add("body -> " + string.Join(" ", Character().Split(". ").Where(s => s.StartsWith("She is") || s.StartsWith("She has"))));
+            log.Add("  quick edit names: " + string.Join(", ", wb.EditRequest().Changes.Select(c => c.Label)));
+            wb.SetValue("background", "aquarium");
+            log.Add("scenario -> " + wb.Result.Text.Split('\n')[0]);
+            await Task.Delay(300);
+            App.Snap(window.Sheet, report + "-sheet.png");
+
+            // a long list: group headers and the search box
+            var bg = window.Sheet.ComboFor("background")!;
+            var headers = bg.Items.Cast<System.Windows.Controls.ComboBoxItem>().Count(i => i.Tag == Views.ComboSearch.Header);
+            log.Add($"background list -> {headers} groups | 'praia': {Views.ComboSearch.Filter(bg, "praia")} | 'escola' (a group): {Views.ComboSearch.Filter(bg, "escola")} | 'cafe' without the accent: {Views.ComboSearch.Filter(bg, "cafe")} | 'zzz': {Views.ComboSearch.Filter(bg, "zzz")}");
+            Views.ComboSearch.Filter(bg, "");
+            bg.IsDropDownOpen = true;
+            await Task.Delay(600);
+            if (bg.Template.FindName("Search", bg) is System.Windows.Controls.TextBox search) search.Text = "parque";
+            await Task.Delay(400);
+            if (bg.Template.FindName("PART_Popup", bg) is System.Windows.Controls.Primitives.Popup { Child: System.Windows.FrameworkElement list }) App.Snap(list, report + "-search.png");
+            bg.IsDropDownOpen = false;
+            await Task.Delay(300);
+            var hair = window.Sheet.ComboFor("hairShape")!;
+            hair.IsDropDownOpen = true;
+            await Task.Delay(600);
+            if (hair.Template.FindName("PART_Popup", hair) is System.Windows.Controls.Primitives.Popup { Child: System.Windows.FrameworkElement hairList }) App.Snap(hairList, report + "-hair-list.png");
+            hair.IsDropDownOpen = false;
+
             // batch: an expression set and three copies as new images, one forced failure retried on
             // its own, then expression edits of a chosen image; every image carries the batch id
             wb.UseBuiltPrompt();

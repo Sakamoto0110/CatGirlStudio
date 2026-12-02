@@ -54,26 +54,25 @@ CatGirlStudio
   image. The batch window previews each variant and the estimated total cost,
   shows each job's status, keeps completed images when another job fails, and
   retries failed jobs one at a time.
+- A composable wardrobe. Build-by-parts blouses, sweaters, t-shirts, shirts,
+  skirts, trousers, dresses, cardigans, and jackets combine reusable fit,
+  fabric, sleeve, neckline, trim, shape, and length properties. The
+  OutfitEngine checks compatibility, and themed ready outfits are included.
+- A build-by-parts hair editor with cuts, lengths, textures, bangs, and
+  finishing details, plus ready-made looks as shortcuts.
+- About thirty grouped background scenes: plain, home, city, nature, and
+  school.
+- Height, build, and drawing-proportion fields. Favorites, image metadata,
+  and batch variants keep them.
+- Grouped, searchable lists for long catalogs.
 - Transparent PNG and wallpaper workflows, plus optional Real-ESRGAN upscaling.
 - A catalog checker and a simulated desktop smoke test.
 
-## Wardrobe, hair, and scenarios
+## Masculine characters
 
-- Expand the wardrobe substantially. Split configurable elements into reusable
-  silhouettes, fabrics, lengths, trims, colors, patterns, and layers where
-  they vary independently. Keep compatibility rules in the OutfitEngine.
-- Extend the existing build-by-parts hair editor with more cuts, lengths,
-  textures, fringes, and styling details. Keep ready-made looks as shortcuts.
-- Add more scenario presets, such as interiors, outdoor locations, and
-  everyday settings. Reuse a character across them with the same identity.
-- Make large catalogs easier to browse through search and grouping.
-
-## Body controls and masculine characters
-
-Add direct control over body size, build, and proportions. Save these as part
-of an NPC's identity and carry them into image variants. Expand the supported
-appearances to masculine characters through the shared character interfaces,
-with applicable hair, wardrobe, and prompt options.
+Support masculine characters through the shared character interfaces, with
+applicable hair, wardrobe, body, and prompt options. Reuse the composable
+wardrobe pieces where they fit, and keep the existing feminine options intact.
 
 ## Consistent NPC generation
 

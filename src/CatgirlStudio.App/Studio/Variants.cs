@@ -33,7 +33,7 @@ internal static class Variants
     /// <summary>The values the axis offers for the fields on screen (style outfits only with their style).</summary>
     public static IReadOnlyList<VariantOption> Options(Workbench wb, string axis) => axis switch
     {
-        Expression or Background => wb.Catalog.Vars[axis].Options.Select(o => new VariantOption(o.Id, o.Pt)).ToList(),
+        Expression or Background => wb.Catalog.Vars[axis].Options.Select(o => new VariantOption(o.Id, o.Pt, o.Field("group"))).ToList(),
         Pose => wb.Catalog.Prefabs.Select(p => new VariantOption(p.Id, p.Name, p.Category)).ToList(),
         Outfit => wb.Outfit.Offered("full", wb.Sel)
             .Select(p => new VariantOption(p.Id, p.Pt, p.Theme is not null ? "Do estilo" : p.Group ?? "Do dia a dia")).ToList(),

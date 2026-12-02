@@ -93,13 +93,21 @@ internal static class Ui
 
     public static Border Card(UIElement child) => new() { Style = Style("Card"), Child = child };
 
-    /// <summary>A combo for catalog options; the items are the options themselves.</summary>
-    public static ComboBox Combo(IEnumerable<object> items, Func<object, string> label)
+    /// <summary>A combo for catalog options; the items are the options themselves. With
+    /// <paramref name="group"/>, the options sit under group headers; a long list also gets a
+    /// search box when it opens (see <see cref="ComboSearch"/>).</summary>
+    public static ComboBox Combo(IEnumerable<object> items, Func<object, string> label, Func<object, string?>? group = null)
     {
         var c = new ComboBox();
-        foreach (var i in items) c.Items.Add(new ComboBoxItem { Content = label(i), Tag = i });
+        ComboSearch.Fill(c, items.Select(i => (new ComboBoxItem { Content = label(i), Tag = i }, group?.Invoke(i))));
         return c;
     }
+
+    /// <summary>The group an option names in its "group" field, for <see cref="Combo"/> and
+    /// <see cref="ColorCombo"/>; null when the options have no groups at all. <paramref name="rest"/>
+    /// is the group of anything after the options ("Personalizado…").</summary>
+    public static Func<object, string?>? GroupsOf(IEnumerable<OptionDef> options, string rest = "Mais") =>
+        options.Any(o => o.Field("group") is not null) ? o => o is OptionDef d ? d.Field("group") : rest : null;
 
     /// <summary>A color combo: each item shows a swatch of the color's hex. The items are data
     /// with a template (an element can only live in one place, and the closed box shows it too).</summary>
@@ -107,8 +115,11 @@ internal static class Ui
     {
         var c = new ComboBox();
         var template = Res<DataTemplate>("ColorItemTemplate");
-        foreach (var o in colors) c.Items.Add(new ComboBoxItem { Content = new ColorItem(o.Pt, Fill(o.Field("hex"))), ContentTemplate = template, Tag = o });
-        if (picker) c.Items.Add(new ComboBoxItem { Content = new ColorItem("Outra cor…", Rainbow), ContentTemplate = template, Tag = PickColor });
+        var list = colors.ToList();
+        var group = GroupsOf(list);
+        var items = list.Select(o => (new ComboBoxItem { Content = new ColorItem(o.Pt, Fill(o.Field("hex"))), ContentTemplate = template, Tag = o }, group?.Invoke(o))).ToList();
+        if (picker) items.Add((new ComboBoxItem { Content = new ColorItem("Outra cor…", Rainbow), ContentTemplate = template, Tag = PickColor }, group?.Invoke(PickColor)));
+        ComboSearch.Fill(c, items);
         return c;
     }
 
@@ -180,7 +191,7 @@ internal static class Ui
     public static void Select(ComboBox c, Func<object?, bool> match)
     {
         foreach (ComboBoxItem item in c.Items)
-            if (match(item.Tag)) { if (!ReferenceEquals(c.SelectedItem, item)) c.SelectedItem = item; return; }
+            if (item.Tag != ComboSearch.Header && match(item.Tag)) { if (!ReferenceEquals(c.SelectedItem, item)) c.SelectedItem = item; return; }
         c.SelectedIndex = -1;
     }
 

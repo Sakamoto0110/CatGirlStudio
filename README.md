@@ -89,8 +89,26 @@ arrives. A failed item keeps its error message and can be retried on its own.
 Each image's JSON sidecar records the batch ID, item number, and label. Closing
 the batch window only hides it, so the batch keeps running.
 
+### Character and wardrobe
+
 Use **Roupa → Peças** to combine garments, underlayers, and accessories. Nightgowns
 appear under **Parte de cima** and replace the separate bottom while selected.
+The pieces marked **(montar)** under **Montar por partes** are built from
+parts. For example, **Blusa (montar)** lets you choose its fit, fabric,
+sleeves, collar, and trim. **Saia (montar)**, **Calça (montar)**, and
+**Vestido (montar)** add a cut and a length.
+
+To build a hairstyle, set **Penteado** to **Montar por partes**. You can then
+choose the cut, length, texture, bangs, and finish (**Finalização**). The other
+**Penteado** options are ready-made shortcuts. The **Corpo** group sets
+height, build, and drawing proportions. These fields add nothing to the prompt
+until you choose a value.
+
+Long lists, such as backgrounds, hair, colors, and outfit pieces, are split into
+groups. When one of these lists opens, a search box appears. Matching ignores
+case and accents, and searching for a group name shows the whole group. Press
+Enter to select the first match.
+
 Use **Outra cor…** on a supported color field to enter a custom hex color.
 Drag the panel dividers to resize them, or double-click one to reset it.
 
