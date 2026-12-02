@@ -9,15 +9,18 @@
     "multi: true -> the value is a list of ids, shown as chips; options with the same slot exclude each other.",
     "Only the variables a prompt reaches are shown, so a piece or a style can open its own detail fields.",
     "id is a stable key stored in favorites and image .json files: do not rename one that was used.",
-    "House rules: always an adult cat-girl, cute and cozy, never sensual."
+    "[cat: text | other] keeps text when the chosen species has the trait cat (a cat-girl), and other (or nothing) otherwise; use it for her ears, her tail and cat-like body language.",
+    "identity: true marks a variable as part of who the character is (species, face, hair, body). An NPC keeps these the same across all her images.",
+    "House rules: always an adult cat-girl or human woman, cute and cozy, never sensual."
   ],
   "groups": ["Pose", "Imagem", "Personagem", "Corpo", "Roupa", "Clima e expressão", "Câmera e estilo"],
   "blocks": {
     "prompt": "{{format}} {{background}}\n\n{{character}} {{figure}} {{theme}} {{outfitSentence}} {{hairAccessory}} {{accessory}}\n\n{{vibe}} {{outfitModesty}}\n\nFocus: {{focus}}\n\nPose: {{pose}}.\n\nExpression: {{expression}}, {{gaze}}.\n\nCamera: {{camera}}.\n\nStyle: {{style}} Color: {{palette}}.\n\n{{rules}}",
-    "character": "An adult cat-girl with {{hairColor}} hair in {{hairStyle}}, {{eyeColor}} eyes, {{ears}}, and {{tail}}.",
+    "character": "An adult {{species}} with {{hairColor}} hair in {{hairStyle}}[cat:,| and] {{eyeColor}} eyes[cat:, {{ears}}, and {{tail}}]. {{eyeShape}} {{faceMark}}",
     "figure": "{{height}} {{build}} {{proportions}}",
     "outfitSentence": "She wears {{outfit}}.",
-    "rules": "Create a completely new, original image; do not reuse or copy any previous image. Clean anatomy with natural hands. No text, no watermark, no signature."
+    "rules": "Create a completely new, original image; do not reuse or copy any previous image. Clean anatomy with natural hands. No text, no watermark, no signature.",
+    "referenceLead": "Use the attached image only as the reference for who she is. Keep her exactly the same character: the same face, eye shape and eye color, the same hair color and hairstyle,[cat: the same ears and tail,] the same body type and proportions, and the same art style and line work. Draw a new image of her as described below, with its own pose, framing and background; do not copy the pose or the composition of the reference."
   },
   "lists": {
     "colors": [
@@ -77,12 +80,13 @@
       {"id": "behind", "pt": "Mãos para trás", "en": "standing relaxed with her weight on one leg, both hands loosely clasped behind her back, head tilted slightly"},
       {"id": "front", "pt": "Mãos juntas na frente", "en": "standing relaxed, both hands lightly holding each other in front of her, shoulders soft"},
       {"id": "sleeves", "pt": "Mãos escondidas nas mangas", "en": "standing relaxed, both hands hidden inside her long sleeves and held close under her chin"},
-      {"id": "breeze", "pt": "Cabelo ao vento", "en": "standing relaxed in a gentle breeze, her hair and tail drifting to one side, one hand tucking a strand of hair behind her ear"},
+      {"id": "breeze", "pt": "Cabelo ao vento", "en": "standing relaxed in a gentle breeze, her hair[cat: and tail] drifting to one side, one hand tucking a strand of hair behind her ear"},
       {"id": "tiptoe", "pt": "Na ponta dos pés, esperando", "en": "standing on tiptoe with her hands clasped behind her back, as if waiting for someone"},
       {"id": "bag", "pt": "Segurando a alça da bolsa", "en": "standing relaxed, one hand holding the strap of a small shoulder bag, the other hanging loosely at her side"},
       {"id": "pockets", "pt": "Mãos nos bolsos", "en": "standing relaxed with both hands tucked into her pockets, head tilted to one side"},
       {"id": "smallwave", "pt": "Aceno tímido", "en": "standing relaxed, giving a small, shy wave with one hand at shoulder height, the other hand at her side"},
-      {"id": "fidget", "pt": "Mexendo na ponta do cabelo", "en": "standing relaxed, twirling the end of a lock of hair around one finger, looking a little shy"}
+      {"id": "fidget", "pt": "Mexendo na ponta do cabelo", "en": "standing relaxed, twirling the end of a lock of hair around one finger, looking a little shy"},
+      {"id": "neutral", "pt": "De frente, braços soltos (referência)", "en": "standing upright and facing the viewer, arms relaxed at her sides, weight evenly on both feet[cat:, tail resting calmly behind her]"}
     ] },
 
     "mascotPose": { "label": "Variação da pose", "name": "pose", "group": "Pose", "default": "stand",
@@ -90,9 +94,9 @@
       {"id": "stand", "pt": "Em pé na barra de tarefas", "en": "standing on the bottom edge of the image as if it were the floor, relaxed, hands clasped behind her back"},
       {"id": "wave", "pt": "Acenando", "en": "standing on the bottom edge of the image, waving at the viewer with one hand raised"},
       {"id": "sitedge", "pt": "Sentada na beirada, pernas balançando", "en": "sitting on the bottom edge of the image as if it were a ledge, legs dangling over it, hands resting on the edge beside her"},
-      {"id": "knees", "pt": "Sentada abraçando os joelhos", "en": "sitting on the bottom edge of the image hugging her knees, tail wrapped around her feet"},
+      {"id": "knees", "pt": "Sentada abraçando os joelhos", "en": "sitting on the bottom edge of the image hugging her knees[cat:, tail wrapped around her feet]"},
       {"id": "lying", "pt": "Deitada lendo", "en": "lying on her stomach along the bottom edge of the image, chin propped on her hands over an open book, feet kicking lazily in the air behind her"},
-      {"id": "sleep", "pt": "Dormindo enrolada", "en": "curled up asleep on the bottom edge of the image like a cat, head resting on her folded arms, tail wrapped around her"},
+      {"id": "sleep", "pt": "Dormindo enrolada", "en": "curled up asleep on the bottom edge of the image like a cat, head resting on her folded arms[cat:, tail wrapped around her]"},
       {"id": "laptop", "pt": "No notebook", "en": "sitting cross-legged on the bottom edge of the image with a small laptop on her lap, typing and glancing at the viewer"},
       {"id": "hang", "pt": "Pendurada na borda de cima", "en": "hanging by both hands from the top edge of the image, feet dangling, looking down at the viewer with a playful grin"}
     ] },
@@ -142,6 +146,12 @@
       {"id": "schoolroof", "group": "Escola", "pt": "Terraço da escola", "en": "Background: a school rooftop with a tall green wire fence and a clear blue sky with soft clouds, {{focus.bg}}."},
       {"id": "schoolgate", "group": "Escola", "pt": "Portão da escola com cerejeiras", "en": "Background: a school gate lined with blooming cherry trees in spring, petals drifting, {{focus.bg}}."},
       {"id": "clubroom", "group": "Escola", "pt": "Sala do clube", "en": "Background: a cluttered after-school club room with a kettle, board games and posters on the walls, {{focus.bg}}."}
+    ] },
+
+    "species": { "label": "Espécie", "name": "species", "group": "Personagem", "identity": true, "default": "catgirl",
+      "options": [
+      {"id": "catgirl", "pt": "Cat-girl", "traits": "cat", "en": "cat-girl"},
+      {"id": "human", "pt": "Humana", "traits": "", "en": "woman"}
     ] },
 
     "theme": { "label": "Estilo", "name": "style", "group": "Personagem", "default": "none",
@@ -213,7 +223,7 @@
       {"id": "bunny", "pt": "Mochila de coelhinho", "en": "a small plush bunny backpack"}
     ] },
 
-    "hairColor": { "label": "Cor do cabelo", "name": "hair color", "group": "Personagem", "default": "honey", "picker": true,
+    "hairColor": { "label": "Cor do cabelo", "name": "hair color", "group": "Personagem", "identity": true, "default": "honey", "picker": true,
       "options": [
       {"id": "platinum", "group": "Loiros", "hex": "#EFE6C8", "pt": "Loiro platinado", "en": "platinum blonde"},
       {"id": "honey", "group": "Loiros", "hex": "#E2B66E", "pt": "Loiro mel", "en": "soft honey blonde"},
@@ -239,7 +249,7 @@
       {"id": "ombre", "group": "Misturas", "hex": "#8A6A45", "pt": "Ombré castanho para mel", "en": "ombré brown-to-honey-blonde"}
     ] },
 
-    "hairStyle": { "label": "Penteado", "name": "hairstyle", "group": "Personagem", "default": "twintails",
+    "hairStyle": { "label": "Penteado", "name": "hairstyle", "group": "Personagem", "identity": true, "default": "twintails",
       "options": [
       {"id": "build", "pt": "Montar por partes", "en": "{{hairShape}}, with {{list:hairTexture,bangs,hairStyling,ahoge,sidelocks,hairDye}}"},
       {"id": "bob", "group": "Curtos", "pt": "Chanel curto", "en": "a short, soft bob"},
@@ -263,7 +273,7 @@
       {"id": "crown", "group": "Tranças", "pt": "Coroa de trança com cabelo solto", "en": "long loose hair with a thin braided crown"}
     ] },
 
-    "hairShape": { "label": "Estilo do cabelo", "name": "hair shape", "group": "Personagem", "default": "straight",
+    "hairShape": { "label": "Estilo do cabelo", "name": "hair shape", "group": "Personagem", "identity": true, "default": "straight",
       "options": [
       {"id": "straight", "group": "Soltos", "pt": "Solto e liso", "en": "a {{hairLength}}, straight style"},
       {"id": "wavy", "group": "Soltos", "pt": "Solto e ondulado", "en": "a {{hairLength}}, softly wavy style"},
@@ -293,7 +303,7 @@
       {"id": "crown", "group": "Tranças", "pt": "Coroa de trança", "en": "{{hairLength}} loose hair with a thin braided crown"}
     ] },
 
-    "hairLength": { "label": "Comprimento do cabelo", "name": "hair length", "group": "Personagem", "default": "long",
+    "hairLength": { "label": "Comprimento do cabelo", "name": "hair length", "group": "Personagem", "identity": true, "default": "long",
       "options": [
       {"id": "short", "pt": "Curto", "en": "short"},
       {"id": "chin", "pt": "Na altura do queixo", "en": "chin-length"},
@@ -305,7 +315,7 @@
       {"id": "floor", "pt": "Até o chão", "en": "floor-length"}
     ] },
 
-    "hairTexture": { "label": "Textura do cabelo", "name": "hair texture", "group": "Personagem", "default": "notset",
+    "hairTexture": { "label": "Textura do cabelo", "name": "hair texture", "group": "Personagem", "identity": true, "default": "notset",
       "options": [
       {"id": "notset", "pt": "Não especificar", "en": ""},
       {"id": "airy", "pt": "Leve e aerada", "en": "soft airy strands"},
@@ -317,7 +327,7 @@
       {"id": "curledends", "pt": "Pontas enroladinhas", "en": "softly curled ends"}
     ] },
 
-    "bangs": { "label": "Franja", "name": "bangs", "group": "Personagem", "default": "wispy",
+    "bangs": { "label": "Franja", "name": "bangs", "group": "Personagem", "identity": true, "default": "wispy",
       "options": [
       {"id": "notset", "pt": "Não especificar", "en": ""},
       {"id": "wispy", "pt": "Leve e fiapada", "en": "soft wispy bangs"},
@@ -332,7 +342,7 @@
       {"id": "nobangs", "pt": "Sem franja (testa à mostra)", "en": "no bangs and her forehead showing"}
     ] },
 
-    "hairStyling": { "label": "Finalização", "name": "hair styling", "group": "Personagem", "default": "none",
+    "hairStyling": { "label": "Finalização", "name": "hair styling", "group": "Personagem", "identity": true, "default": "none",
       "options": [
       {"id": "none", "pt": "Nada de especial", "en": ""},
       {"id": "flipped", "pt": "Pontas viradas para fora", "en": "the ends flipped outward"},
@@ -343,7 +353,7 @@
       {"id": "sleekback", "pt": "Penteado para trás", "en": "the front neatly combed back"}
     ] },
 
-    "ahoge": { "label": "Ahoge (fio rebelde)", "name": "ahoge", "group": "Personagem", "default": "none",
+    "ahoge": { "label": "Ahoge (fio rebelde)", "name": "ahoge", "group": "Personagem", "identity": true, "default": "none",
       "options": [
       {"id": "none", "pt": "Nenhum", "en": ""},
       {"id": "single", "pt": "Um fio", "en": "a single ahoge sticking up from the top of her head"},
@@ -351,7 +361,7 @@
       {"id": "heart", "pt": "Em forma de coração", "en": "an ahoge curled into a small heart shape"}
     ] },
 
-    "sidelocks": { "label": "Mechas laterais", "name": "side locks", "group": "Personagem", "default": "none",
+    "sidelocks": { "label": "Mechas laterais", "name": "side locks", "group": "Personagem", "identity": true, "default": "none",
       "options": [
       {"id": "none", "pt": "Nada de especial", "en": ""},
       {"id": "long", "pt": "Longas emoldurando o rosto", "en": "long side locks framing her face"},
@@ -359,7 +369,7 @@
       {"id": "clipped", "pt": "Presas com fita", "en": "side locks tied with small ribbons"}
     ] },
 
-    "hairDye": { "label": "Detalhe de cor no cabelo", "name": "hair color detail", "group": "Personagem", "default": "none",
+    "hairDye": { "label": "Detalhe de cor no cabelo", "name": "hair color detail", "group": "Personagem", "identity": true, "default": "none",
       "options": [
       {"id": "none", "pt": "Nenhum", "en": ""},
       {"id": "tips", "pt": "Pontas coloridas", "en": "tips that fade into {{hairDyeColor}}"},
@@ -367,10 +377,10 @@
       {"id": "streak", "pt": "Uma mecha na frente", "en": "a single {{hairDyeColor}} streak near her face"}
     ] },
 
-    "hairDyeColor": { "label": "Cor do detalhe", "name": "hair detail color", "group": "Personagem", "default": "pink",
+    "hairDyeColor": { "label": "Cor do detalhe", "name": "hair detail color", "group": "Personagem", "identity": true, "default": "pink",
       "options": "colors" },
 
-    "eyeColor": { "label": "Olhos", "name": "eye color", "group": "Personagem", "default": "blue", "picker": true,
+    "eyeColor": { "label": "Olhos", "name": "eye color", "group": "Personagem", "identity": true, "default": "blue", "picker": true,
       "options": [
       {"id": "blue", "hex": "#3D8BEA", "pt": "Azul vivo", "en": "big, bright blue"},
       {"id": "sky", "hex": "#A9D3F2", "pt": "Azul céu", "en": "big, pale sky-blue"},
@@ -384,7 +394,26 @@
       {"id": "hetero", "hex": "#8FA6B0", "pt": "Heterocromia azul e dourado", "en": "big heterochromatic (one blue, one gold)"}
     ] },
 
-    "ears": { "label": "Orelhas", "name": "cat ears", "group": "Personagem", "default": "gray",
+    "eyeShape": { "label": "Formato dos olhos", "name": "eye shape", "group": "Personagem", "identity": true, "default": "notset",
+      "options": [
+      {"id": "notset", "pt": "Não especificar", "en": ""},
+      {"id": "round", "pt": "Redondos e grandes", "en": "Her eyes are large and round."},
+      {"id": "droopy", "pt": "Caídos e doces (tareme)", "en": "Her eyes are gentle and slightly droopy at the outer corners (tareme)."},
+      {"id": "upturned", "pt": "Puxados para cima (tsurime)", "en": "Her eyes are slightly upturned at the outer corners (tsurime), lively rather than stern."},
+      {"id": "almond", "pt": "Amendoados", "en": "Her eyes are almond-shaped."}
+    ] },
+
+    "faceMark": { "label": "Marca no rosto", "name": "facial feature", "group": "Personagem", "identity": true, "default": "notset",
+      "options": [
+      {"id": "notset", "pt": "Nenhuma", "en": ""},
+      {"id": "mole", "pt": "Pinta sob o olho esquerdo", "en": "She has a small beauty mark under her left eye."},
+      {"id": "freckles", "pt": "Sardinhas", "en": "She has light freckles across her nose and cheeks."},
+      {"id": "rosy", "pt": "Bochechas rosadas", "en": "She has naturally rosy cheeks."},
+      {"id": "fang", "pt": "Caninho à mostra", "en": "She has one tiny fang that peeks out when she smiles."},
+      {"id": "dimples", "pt": "Covinhas", "en": "She has dimples when she smiles."}
+    ] },
+
+    "ears": { "label": "Orelhas", "name": "cat ears", "group": "Personagem", "identity": true, "default": "gray",
       "options": [
       {"id": "gray", "pt": "Cinza com pelo branco", "en": "fluffy gray cat ears with visible white inner fur"},
       {"id": "match", "pt": "Da cor do cabelo", "en": "fluffy cat ears matching her hair color, with white inner fur"},
@@ -395,7 +424,7 @@
       {"id": "lynx", "pt": "Pontudas com tufinho", "en": "pointed cat ears with small lynx-like tufts"}
     ] },
 
-    "tail": { "label": "Cauda", "name": "tail", "group": "Personagem", "default": "thin",
+    "tail": { "label": "Cauda", "name": "tail", "group": "Personagem", "identity": true, "default": "thin",
       "options": [
       {"id": "thin", "pt": "Fina e lisa", "en": "a thin, smooth tail matching her ears that clearly comes out from her lower back and curves up in a gentle S shape"},
       {"id": "fluffy", "pt": "Grossa e peluda", "en": "a fluffy tail matching her ears that clearly comes out from her lower back and curls to one side"},
@@ -403,7 +432,7 @@
       {"id": "bell", "pt": "Com lacinho e sininho", "en": "a thin tail that clearly comes out from her lower back, with a small {{accentColor}} ribbon and a tiny bell near the tip"}
     ] },
 
-    "height": { "label": "Altura", "name": "height", "group": "Corpo", "default": "notset",
+    "height": { "label": "Altura", "name": "height", "group": "Corpo", "identity": true, "default": "notset",
       "options": [
       {"id": "notset", "pt": "Não especificar", "en": ""},
       {"id": "petite", "pt": "Baixinha", "en": "She is petite, a little shorter than average."},
@@ -411,7 +440,7 @@
       {"id": "tall", "pt": "Alta", "en": "She is tall, with long limbs and an easy posture."}
     ] },
 
-    "build": { "label": "Porte físico", "name": "build", "group": "Corpo", "default": "notset",
+    "build": { "label": "Porte físico", "name": "build", "group": "Corpo", "identity": true, "default": "notset",
       "options": [
       {"id": "notset", "pt": "Não especificar", "en": ""},
       {"id": "slender", "pt": "Magrinha e delicada", "en": "She has a slender, delicate build."},
@@ -421,7 +450,7 @@
       {"id": "sturdy", "pt": "Robusta", "en": "She has a sturdy, strong build."}
     ] },
 
-    "proportions": { "label": "Proporções", "name": "proportions", "group": "Corpo", "default": "notset",
+    "proportions": { "label": "Proporções", "name": "proportions", "group": "Corpo", "identity": true, "default": "notset",
       "options": [
       {"id": "notset", "pt": "Não especificar", "en": ""},
       {"id": "realistic", "pt": "Realistas (7 cabeças)", "en": "She is drawn with realistic adult proportions, about seven heads tall."},
@@ -439,9 +468,9 @@
       {"id": "xclip", "pt": "Grampo em X", "slot": "bangs", "en": "An X-shaped hairclip holds her bangs."},
       {"id": "starpins", "pt": "Presilhas de estrelinha", "slot": "bangs", "en": "Two small star-shaped hairpins hold her bangs to one side."},
       {"id": "flower", "pt": "Grampo de flor", "en": "A small flower hairpin sits above one ear."},
-      {"id": "beret", "pt": "Boina", "slot": "head", "en": "She wears a {{accentColor}} beret tilted between her cat ears."},
-      {"id": "beanie", "pt": "Gorro de tricô com furos para as orelhas", "slot": "head", "en": "She wears a soft {{accentColor}} knit beanie with openings for her cat ears."},
-      {"id": "headband", "pt": "Tiara de laço", "slot": "head", "en": "A {{accentColor}} headband with a small bow sits in front of her cat ears."}
+      {"id": "beret", "pt": "Boina", "slot": "head", "en": "She wears a {{accentColor}} beret tilted [cat:between her cat ears|to one side]."},
+      {"id": "beanie", "pt": "Gorro de tricô com furos para as orelhas", "slot": "head", "en": "She wears a soft {{accentColor}} knit beanie[cat: with openings for her cat ears]."},
+      {"id": "headband", "pt": "Tiara de laço", "slot": "head", "en": "A {{accentColor}} headband with a small bow sits [cat:in front of her cat ears|in her hair]."}
     ] },
 
     "accessory": { "label": "Acessórios", "name": "accessories", "group": "Roupa", "default": [], "multi": true,
@@ -472,7 +501,7 @@
 
     "focus": { "label": "Destaque", "name": "focus", "group": "Clima e expressão", "default": "face",
       "options": [
-      {"id": "face", "pt": "Rosto, cabelo e orelhas", "en": "her face, hair and ears are the center of the image. Draw the hair with soft, airy strands and gentle highlights, the eyes large and expressive, and the ears fluffy and detailed. Draw the clothing as described but render it simply, with little extra detail, so it does not compete with the face.", "bg": "softly blurred and low-detail so the character stands out"},
+      {"id": "face", "pt": "Rosto, cabelo e orelhas", "en": "her face[cat:,| and] hair[cat: and ears] are the center of the image. Draw the hair with soft, airy strands and gentle highlights, the eyes large and expressive[cat:, and the ears fluffy and detailed]. Draw the clothing as described but render it simply, with little extra detail, so it does not compete with the face.", "bg": "softly blurred and low-detail so the character stands out"},
       {"id": "balanced", "pt": "Equilibrado", "en": "the whole character reads clearly, with the face as the main point of interest and the outfit in a supporting role.", "bg": "softly blurred and low-detail so the character stands out"},
       {"id": "outfit", "pt": "Roupa em destaque", "en": "the outfit is shown clearly with nice fabric folds and details, while the face stays expressive and clean.", "bg": "softly blurred and low-detail so the character stands out"},
       {"id": "scenery", "pt": "Cenário em destaque (fundo nítido)", "en": "the scenery shares the spotlight with her: the place is drawn with care and rich, believable detail, like a background painting from an anime film, and she still reads clearly as the main character, in the same art style as the background.", "bg": "drawn sharp, detailed and fully in focus, with no blur and no depth-of-field effect"}
@@ -480,6 +509,7 @@
 
     "expression": { "label": "Expressão", "name": "expression", "group": "Clima e expressão", "default": "hintsmug",
       "options": [
+      {"id": "neutral", "pt": "Neutra (retrato de referência)", "en": "a calm, neutral expression with a relaxed closed mouth and soft eyes fully open, no blush"},
       {"id": "sweet", "pt": "Sorriso doce", "en": "a sweet, gentle closed-mouth smile, soft eyes fully open, light blush"},
       {"id": "hintsmug", "pt": "Doce com pitada de convencida", "en": "a sweet smile with just a hint of playful smugness (one corner of the mouth slightly raised), eyes fully open and soft, not half-lidded, light blush"},
       {"id": "smug", "pt": "Convencida (forte)", "en": "a confident, playful smirk with one eyebrow slightly raised, eyes fully open"},

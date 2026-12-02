@@ -28,8 +28,16 @@ internal sealed class BatchJob
     /// <summary>The prompt of a new image, or the change request of an edit.</summary>
     public required string Prompt { get; init; }
     public bool HandEdited { get; init; }
-    /// <summary>The image this job edits; null for a new image.</summary>
+    /// <summary>The image this job edits (or, with <see cref="UsesReference"/>, attaches as the
+    /// character reference); null for a new image.</summary>
     public StoredImage? Source { get; init; }
+    /// <summary>A new scene with <see cref="Source"/> attached as the reference for who she is,
+    /// rather than an edit of it: <see cref="Prompt"/> is a whole prompt, at the selection's size.</summary>
+    public bool UsesReference { get; init; }
+    /// <summary>The NPC the image is for, saved in its .json.</summary>
+    public NpcTag? Npc { get; init; }
+    /// <summary>The option it shows (an expression, outfit or pose id), for the NPC's set.</summary>
+    public string OptionId { get; init; } = "";
 
     public int Number { get; set; }
     public JobState State { get; set; }
@@ -41,8 +49,9 @@ internal sealed class BatchJob
     public StoredImage? Image { get; set; }
     public double? Cost { get; set; }
 
+    /// <summary>An image goes with the request (an edit, or a scene with a reference): it costs input too.</summary>
     public bool IsEdit => Source is not null;
-    public string Size => Source?.Size ?? Pricing.Sizes[Generation.FormatOf(Selection)];
+    public string Size => Source is not null && !UsesReference ? Source.Size : Pricing.Sizes[Generation.FormatOf(Selection)];
     public double Estimate(string quality) => Pricing.Estimate(quality, Size, 1);
     public int Seconds => (int)(DateTime.Now - Started).TotalSeconds;
 }
@@ -64,6 +73,8 @@ internal sealed class BatchQueue(Generation gen)
     public string Id { get; private set; } = NewId();
     /// <summary>Raised when jobs come or go and when one changes state.</summary>
     public event Action? Changed;
+    /// <summary>Raised when a job's image is saved, before <see cref="Changed"/>.</summary>
+    public event Action<BatchJob>? Finished;
 
     public int Count(JobState state) => jobs.Count(j => j.State == state);
     /// <summary>Something is generating or about to.</summary>
@@ -98,8 +109,9 @@ internal sealed class BatchQueue(Generation gen)
         Changed?.Invoke();
     }
 
-    /// <summary>Sends every job that is waiting.</summary>
-    public void Start(string model, string quality) => Send(jobs.Where(j => j.State == JobState.Waiting), model, quality);
+    /// <summary>Sends every job that is waiting (or only those <paramref name="which"/> picks).</summary>
+    public void Start(string model, string quality, Func<BatchJob, bool>? which = null) =>
+        Send(jobs.Where(j => j.State == JobState.Waiting && (which is null || which(j))), model, quality);
 
     /// <summary>Sends one failed job again.</summary>
     public void Retry(BatchJob job, string model, string quality)
@@ -107,13 +119,14 @@ internal sealed class BatchQueue(Generation gen)
         if (job.State == JobState.Failed) Send([job], model, quality);
     }
 
-    public void RetryFailed(string model, string quality) => Send(jobs.Where(j => j.State == JobState.Failed), model, quality);
+    public void RetryFailed(string model, string quality, Func<BatchJob, bool>? which = null) =>
+        Send(jobs.Where(j => j.State == JobState.Failed && (which is null || which(j))), model, quality);
 
     /// <summary>Jobs still in the queue go back to waiting; the ones already generating finish
     /// (the API charges for them either way).</summary>
-    public void Stop()
+    public void Stop(Func<BatchJob, bool>? which = null)
     {
-        foreach (var j in jobs.Where(j => j.State == JobState.Queued)) j.State = JobState.Waiting;
+        foreach (var j in jobs.Where(j => j.State == JobState.Queued && (which is null || which(j)))) j.State = JobState.Waiting;
         Changed?.Invoke();
     }
 
@@ -145,8 +158,10 @@ internal sealed class BatchQueue(Generation gen)
         {
             var tag = new BatchTag(Id, job.Number, job.Kind + ": " + job.Label);
             var request = job.Source is { } source
-                ? await Generation.EditOf(source, job.Prompt, job.Selection, job.Model!, job.Quality!, tag)
-                : Generation.New(job.Selection, job.Prompt, job.Model!, job.Quality!, 1, job.HandEdited, tag);
+                ? job.UsesReference
+                    ? await Generation.FromReference(source, job.Prompt, job.Selection, job.Model!, job.Quality!, tag, job.Npc)
+                    : await Generation.EditOf(source, job.Prompt, job.Selection, job.Model!, job.Quality!, tag, job.Npc)
+                : Generation.New(job.Selection, job.Prompt, job.Model!, job.Quality!, 1, job.HandEdited, tag, job.Npc);
             var outcome = await gen.Run(request);
             job.Image = outcome.Images[0];
             job.Cost = outcome.Cost;
@@ -161,6 +176,10 @@ internal sealed class BatchQueue(Generation gen)
         catch (Exception e) { Fail(job, "Erro inesperado: " + e.Message); }
         finally
         {
+            // the image is saved whatever a listener does with it
+            if (job.State == JobState.Done)
+                try { Finished?.Invoke(job); }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException) { }
             Pump();
             Changed?.Invoke();
         }

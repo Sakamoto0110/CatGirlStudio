@@ -52,7 +52,7 @@ internal sealed class BatchTile : Border
             VerticalAlignment = VerticalAlignment.Top,
             Child = new TextBlock { Text = job.Number.ToString(), FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = Ui.Res<Brush>("Ink") }
         };
-        if (job.IsEdit) ((TextBlock)number.Child).Text += "  ·  ajuste";
+        if (job.IsEdit) ((TextBlock)number.Child).Text += job.UsesReference ? "  ·  referência" : "  ·  ajuste";
 
         pill = new Border
         {
@@ -121,6 +121,7 @@ internal sealed class BatchTile : Border
         Variants.Background => Ui.IconPicture,
         Variants.Outfit => Ui.IconPalette,
         Variants.Repeat => Ui.IconRepeat,
+        NpcSet.Portrait => Ui.IconPerson,
         _ => Ui.IconSparkle
     };
 

@@ -1,7 +1,7 @@
 # CatGirlStudio roadmap
 
 This roadmap lists planned work by topic. Implementation order and milestones
-are open. **Consistent NPC generation** is a key product goal.
+are open. **Consistent NPCs** remain a key product goal.
 
 ## Planned responsibilities
 
@@ -65,6 +65,17 @@ CatGirlStudio
 - Height, build, and drawing-proportion fields. Favorites, image metadata,
   and batch variants keep them.
 - Grouped, searchable lists for long catalogs.
+- Cat-girl and human species. Catalog text marks cat-only details, such as
+  ears, a tail, and cat-like body language, so a human woman's prompt leaves
+  them out. Older saved selections load as cat-girls.
+- Reusable NPCs with a name, role, personality, and identity: species, face,
+  hair, and body. An NPC's set starts from a neutral reference portrait.
+  Expressions and outfits are targeted edits of the portrait. New scenes
+  attach it as the character reference. Each image is reviewed side by side
+  with the reference. It is approved or flagged for drift in the face,
+  silhouette, or proportions. For edits on a transparent background, an
+  outline comparison suggests drift. An accepted set is copied to a folder for
+  the NPC, and every image's sidecar names its NPC.
 - Transparent PNG and wallpaper workflows, plus optional Real-ESRGAN upscaling.
 - A catalog checker and a simulated desktop smoke test.
 
@@ -74,21 +85,15 @@ Support masculine characters through the shared character interfaces, with
 applicable hair, wardrobe, body, and prompt options. Reuse the composable
 wardrobe pieces where they fit, and keep the existing feminine options intact.
 
-## Consistent NPC generation
+## NPC consistency with live images
 
-- Define a shared character interface and add human and cat-girl implementations.
-  Load older saved selections through the cat-girl implementation.
-- Save a reusable NPC identity with defining facial and body traits, body size
-  and proportions, and a linked personality. Store an expression or wardrobe
-  change as a variant of that identity.
-- Evaluate reference images and targeted edits for visual consistency. Review
-  generated variants side by side and flag drift in the face, silhouette, or
-  proportions before accepting the set.
+The NPC workflow is in place and tested with simulated images. Next, generate
+real sets and compare targeted edits with new scenes that use the reference.
+Use the results to tune the reference prompt and the outline thresholds.
 
-**Done when** a creator can reopen an NPC with its personality and generate
-a neutral portrait, several expressions, and an alternate outfit. The set is
-recognizable as the same character with the same facial features and body
-proportions, and each image points back to the NPC.
+**Done when** several real NPC sets are recognizable as the same character with
+the same facial features and body proportions, and the review records which
+method drifted less.
 
 ## 2D transformations
 

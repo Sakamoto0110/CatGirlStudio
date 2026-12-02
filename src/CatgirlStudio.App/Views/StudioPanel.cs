@@ -323,7 +323,7 @@ internal sealed class StudioPanel : UserControl
                 ClipToBounds = true,
                 Cursor = System.Windows.Input.Cursors.Hand,
                 Tag = img,
-                ToolTip = (img.Kind == "edit" ? "Ajuste" : "Gerada") + " · " + img.ShownSize + "\nClique para usar: os campos voltam para como ela foi feita",
+                ToolTip = img.KindName + " · " + img.ShownSize + (img.NpcCaption is { } npc ? "\nNPC: " + npc : "") + "\nClique para usar: os campos voltam para como ela foi feita",
                 Child = new Image { Source = Png.Load(store.ThumbPath(img), 180), Stretch = Stretch.UniformToFill }
             };
             thumb.MouseLeftButtonUp += (_, _) => Pick(img);
@@ -356,7 +356,8 @@ internal sealed class StudioPanel : UserControl
         current = img;
         picture.Source = img is null ? null : Png.Load(img.Path);
         caption.Text = img is null ? "" :
-            $"{(img.Kind == "edit" ? "Ajuste" : "Gerada")}  ·  {Pricing.Models.GetValueOrDefault(img.Model, img.Model)}  ·  {img.Quality}  ·  {img.ShownSize}" +
+            (img.NpcCaption is { } npc ? npc + "  ·  " : "") +
+            $"{img.KindName}  ·  {Pricing.Models.GetValueOrDefault(img.Model, img.Model)}  ·  {img.Quality}  ·  {img.ShownSize}" +
             (img.CostUsd is { } cost ? "  ·  " + Pricing.Money(cost, api.Fake) : "");
         captionActions.Visibility = upscaleBar.Visibility = img is null ? Visibility.Collapsed : Visibility.Visible;
         MarkCurrent();

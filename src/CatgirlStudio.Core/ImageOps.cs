@@ -148,6 +148,57 @@ public static class ImageOps
         return o;
     }
 
+    /// <summary>
+    /// The character's outline on a transparent background, as a cells × cells grid over the
+    /// image: a cell is on when most of it is visible. Null when the image has no transparent
+    /// background to tell the character from (less than a tenth of it is see-through).
+    /// </summary>
+    public static bool[]? Silhouette(ReadOnlySpan<byte> bgra, int width, int height, int cells = 48)
+    {
+        var see = 0;
+        for (var i = 3; i < bgra.Length; i += 4) if (bgra[i] < 16) see++;
+        if (see < width * height / 10) return null;
+        var on = new int[cells * cells];
+        var all = new int[cells * cells];
+        for (var y = 0; y < height; y++)
+        {
+            var row = Math.Min(cells - 1, y * cells / height) * cells;
+            for (var x = 0; x < width; x++)
+            {
+                var cell = row + Math.Min(cells - 1, x * cells / width);
+                all[cell]++;
+                if (bgra[(y * width + x) * 4 + 3] >= 128) on[cell]++;
+            }
+        }
+        var mask = new bool[cells * cells];
+        for (var c = 0; c < mask.Length; c++) mask[c] = all[c] > 0 && on[c] * 2 >= all[c];
+        return mask;
+    }
+
+    /// <summary>How alike two outlines from <see cref="Silhouette"/> are: the share of the
+    /// cells either covers that both cover (1 = the same outline), and the height of the
+    /// second figure over the first (1 = the same height in the frame). Null when one is empty.</summary>
+    public static (double Overlap, double Height)? CompareSilhouettes(bool[] a, bool[] b, int cells = 48)
+    {
+        int both = 0, either = 0;
+        for (var i = 0; i < Math.Min(a.Length, b.Length); i++)
+        {
+            if (a[i] && b[i]) both++;
+            if (a[i] || b[i]) either++;
+        }
+        static int Rows(bool[] m, int cells)
+        {
+            int top = -1, bottom = -1;
+            for (var r = 0; r < cells; r++)
+                for (var c = 0; c < cells; c++)
+                    if (m[r * cells + c]) { if (top < 0) top = r; bottom = r; break; }
+            return top < 0 ? 0 : bottom - top + 1;
+        }
+        int ha = Rows(a, cells), hb = Rows(b, cells);
+        if (either == 0 || ha == 0 || hb == 0) return null;
+        return ((double)both / either, (double)hb / ha);
+    }
+
     /// <summary>Color from one image, alpha from the gray one (snapped), into a new BGRA buffer.</summary>
     public static byte[] Merge(ReadOnlySpan<byte> color, ReadOnlySpan<byte> gray)
     {

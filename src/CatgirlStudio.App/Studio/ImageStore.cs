@@ -26,6 +26,13 @@ internal sealed class StoredImage(string id, string path, JsonObject meta)
     public double? CostUsd => Meta["costUsd"] is JsonValue v && v.TryGetValue<double>(out var d) ? d : null;
     /// <summary>The batch this image came from, or null.</summary>
     public string? BatchId => Meta["batch"]?["id"] is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
+    /// <summary>The NPC this image belongs to, or null.</summary>
+    public string? NpcId => Meta["npc"]?["id"] is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
+    /// <summary>"Mia · Expressão: Feliz" for an NPC's image, or null.</summary>
+    public string? NpcCaption => Meta["npc"] is JsonObject n && n["name"] is JsonValue name && name.TryGetValue<string>(out var who)
+        ? who + (n["label"] is JsonValue l && l.TryGetValue<string>(out var what) ? " · " + what : "") : null;
+    /// <summary>"Gerada", "Ajuste" or "Com referência", as the gallery says it.</summary>
+    public string KindName => Kind switch { "edit" => "Ajuste", "reference" => "Com referência", _ => "Gerada" };
     public JsonNode? Selection => Meta["selection"];
     public (int W, int H)? Crop => Meta["crop"] is JsonArray a && a.Count == 2 ? (a[0]!.GetValue<int>(), a[1]!.GetValue<int>()) : null;
     public string FileName => System.IO.Path.GetFileName(Path);

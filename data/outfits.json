@@ -30,7 +30,7 @@
     ] },
     "hood": { "label": "Capuz", "name": "hood", "default": "down", "options": [
       {"id": "down", "pt": "Abaixado (orelhinhas aparecendo)", "en": "the hood down showing its little cat-ear details"},
-      {"id": "up", "pt": "Na cabeça, orelhas pelos furos", "en": "the hood up over her head and her own cat ears poking out through two openings"}
+      {"id": "up", "pt": "Na cabeça, orelhas pelos furos", "en": "the hood up over her head[cat: and her own cat ears poking out through two openings]"}
     ] },
     "neckwear": { "label": "Na gola", "name": "neckwear", "default": "ribbon", "options": [
       {"id": "none", "pt": "Nada", "en": ""},
@@ -153,7 +153,7 @@
       {"id": "raincoat", "pt": "Capa de chuva", "covers": ["feet"], "en": "a glossy {main} raincoat with the hood down, a {accent} sweater underneath and rubber boots"},
       {"id": "office", "pt": "Blusa + saia social", "legs": true, "en": "a {main} blouse with a soft bow at the collar, a high-waisted {accent} skirt"},
       {"id": "sporty", "pt": "Esportivo", "covers": ["feet"], "en": "a zipped-up {main} track jacket, {accent} track pants and sneakers"},
-      {"id": "witch", "pt": "Bruxinha", "en": "a cute witch outfit: a long {main} dress, a short cape, and a wide-brim hat with a {accent} ribbon and openings for her cat ears"},
+      {"id": "witch", "pt": "Bruxinha", "en": "a cute witch outfit: a long {main} dress, a short cape, and a wide-brim hat with a {accent} ribbon[cat: and openings for her cat ears]"},
       {"id": "librarian", "pt": "Bibliotecária", "group": "Temas e ofícios", "legs": true, "en": "a long {main} knit cardigan worn properly on both shoulders over a cream blouse with a {accent} bow at the high collar, a mid-calf pleated skirt"},
       {"id": "baker", "pt": "Confeiteira", "group": "Temas e ofícios", "en": "a {main} long-sleeved baker's jacket with a {accent} neckerchief, a frilly white apron and long trousers"},
       {"id": "gardener", "pt": "Jardineira de horta", "group": "Temas e ofícios", "covers": ["feet"], "en": "loose {main} denim overalls over a {accent} gingham long-sleeved shirt, gardening gloves tucked in a pocket and rubber boots"},

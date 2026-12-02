@@ -39,6 +39,9 @@ public sealed class VarDef
     /// <summary>A color: its options carry a "hex" swatch and it also takes a picked "#RRGGBB"
     /// (the shared colors list, or "picker": true).</summary>
     public bool IsColor { get; init; }
+    /// <summary>Part of who the character is ("identity": true): species, face, hair and body.
+    /// An NPC keeps these the same in every image.</summary>
+    public bool Identity { get; init; }
 
     public OptionDef? Find(string? id) => id is null ? null : Options.FirstOrDefault(o => o.Id == id);
 }
@@ -64,6 +67,9 @@ public sealed class Catalog
     public required OrderedDictionary<string, VarDef> Vars { get; init; }
     public required IReadOnlyList<string> Categories { get; init; }
     public required IReadOnlyList<Prefab> Prefabs { get; init; }
+
+    /// <summary>The variables that make up who the character is, in catalog order.</summary>
+    public IEnumerable<VarDef> IdentityVars => Vars.Values.Where(v => v.Identity);
 
     public static Catalog Load(string catalogJson, string prefabsJson)
     {
@@ -99,7 +105,8 @@ public sealed class Catalog
                 DefaultMany = def.ValueKind == JsonValueKind.Array ? def.EnumerateArray().Select(e => e.GetString()!).ToList() : [],
                 Options = options,
                 IsColor = !multi && ((optEl.ValueKind == JsonValueKind.String && optEl.GetString() == "colors")
-                    || (d.TryGetProperty("picker", out var pk) && pk.ValueKind == JsonValueKind.True))
+                    || (d.TryGetProperty("picker", out var pk) && pk.ValueKind == JsonValueKind.True)),
+                Identity = d.TryGetProperty("identity", out var id) && id.ValueKind == JsonValueKind.True
             };
         }
 

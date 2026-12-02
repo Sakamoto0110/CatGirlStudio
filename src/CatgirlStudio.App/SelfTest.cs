@@ -170,7 +170,7 @@ internal static class SelfTest
             wb.SetValue("bangs", "seethrough");
             wb.SetValue("hairStyling", "framing");
             log.Add("hair by parts -> " + Character().Split(". ")[0]);
-            foreach (var body in new[] { "height", "build", "proportions" }) wb.SetValue(body, "notset"); // the dice above may have set them
+            foreach (var body in new[] { "height", "build", "proportions", "eyeShape", "faceMark" }) wb.SetValue(body, "notset"); // the dice above may have set them
             log.Add("  body unset -> no body sentence: " + !Character().Contains("She is") + ", fields shown: " + string.Join(",", wb.Result.Used.Where(u => u is "height" or "build" or "proportions")));
             wb.MarkSent();
             wb.SetValue("height", "petite");
@@ -249,6 +249,8 @@ internal static class SelfTest
             bw.UseEdits(false);
             bw.Hide();
 
+            await Npcs(window, report, log, Character);
+
             // layout: a wide window splits the character sheet in two blocks
             log.Add("window " + (int)window.ActualWidth + " px -> two blocks: " + window.Sheet.TwoBlocks);
             window.Width = 2400;
@@ -269,6 +271,125 @@ internal static class SelfTest
         App.Snap(window, report + ".png");
         File.WriteAllLines(report, log);
         window.Close();
+    }
+
+    /// <summary>
+    /// NPCs: a human woman saved from the screen, her neutral portrait as the reference, an
+    /// expression set and an outfit as edits of it, a scene with it attached; the review against
+    /// the reference, the set accepted into its folder, and the NPC read back from disk.
+    /// </summary>
+    static async Task Npcs(MainWindow window, string report, List<string> log, Func<string> character)
+    {
+        var wb = window.Bench;
+        var st = window.Studio;
+        var q = window.NpcQueue;
+        wb.UseBuiltPrompt();
+        wb.Reset();
+        wb.SelectPrefab("retrato");
+
+        // an older selection (saved before species and the face fields) comes back as a cat-girl
+        wb.SetValue("species", "human");
+        wb.SetValue("faceMark", "freckles");
+        using (var old = System.Text.Json.JsonDocument.Parse("""{"prefabId": "retrato", "values": {"hairColor": "honey", "eyeColor": "blue"}}"""))
+        {
+            var back = wb.Resolve(Selection.FromJson(old.RootElement, wb.Engine));
+            log.Add("old selection on a human screen -> species " + back.Values["species"] + ", face mark " + back.Values["faceMark"]);
+        }
+
+        // a human woman: no tail, no cat ears, anywhere in the prompt
+        wb.SetValue("hairColor", "chestnut");
+        wb.SetValue("eyeColor", "emerald");
+        wb.SetValue("eyeShape", "droopy");
+        wb.SetValue("height", "petite");
+        wb.SetValue("build", "slender");
+        wb.SetValue("proportions", "anime");
+        log.Add("human -> " + character());
+        var catWords = new System.Text.RegularExpressions.Regex(@"(?<!twin )\btails?\b|cat ears|cat-girl|\[|\]");
+        log.Add("  cat words in the prompt: " + catWords.IsMatch(wb.Result.Text) + " | ears and tail fields shown: " + (wb.Result.Used.Contains("ears") || wb.Result.Used.Contains("tail")));
+        wb.SelectPrefab("caixa");
+        log.Add("  box pose as a human: " + wb.Result.Text.Split('\n').First(l => l.StartsWith("Pose:")));
+        wb.SelectPrefab("retrato");
+
+        var nw = window.ShowNpcs();
+        await Task.Delay(400);
+        App.Snap(nw, report + "-npc-empty.png");
+        nw.CreateFromScreen();
+        var npc = nw.Current!;
+        nw.SetProfile("Mia", "dona da padaria", "Alegre e um pouco distraída. Ama pão de mel e fala rápido quando está animada.");
+        log.Add("npc created -> " + npc.Name + " (" + npc.Role + "), traits: " + string.Join(", ", nw.Traits));
+
+        nw.UseFraming("knees");
+        nw.MakePortrait();
+        await Until(() => !q.Busy);
+        var reference = st.Gen.Store.Get(npc.ReferenceId)!;
+        log.Add("portrait -> reference " + (reference is not null) + ", approved: " + (npc.Images.FirstOrDefault()?.Review == Review.Approved) +
+            ", transparent: " + reference?.Background + ", " + reference?.ShownSize);
+        log.Add("  its prompt: " + string.Join(" | ", reference!.Prompt.Split('\n').Where(l => l.StartsWith("Pose:") || l.StartsWith("Expression:") || l.StartsWith("Camera:"))));
+
+        nw.ShowAxis(Variants.Expression);
+        await Task.Delay(300);
+        App.Snap(nw, report + "-npc-portrait.png");
+        nw.PickAndAdd(Variants.Expression, ["happy", "surprised", "pout"]);
+        nw.PickAndAdd(Variants.Outfit, ["sundress"]);
+        nw.PickAndAdd(Variants.Pose, ["wp-cafe"]);
+        log.Add("set planned -> " + string.Join(" | ", q.Jobs.Select(j => $"{j.Kind}: {j.Label}")) + " | run: " + nw.RunLabel);
+        var scene = q.Jobs.First(j => j.UsesReference);
+        log.Add("  edit request: " + q.Jobs[0].Prompt.Split('\n').First(l => l.StartsWith("- ")));
+        log.Add("  scene lead: " + scene.Prompt.Split("\n\n")[0]);
+        log.Add("  scene size " + scene.Size + ", from the reference: " + (scene.Source?.Id == reference.Id));
+        await Task.Delay(300);
+        App.Snap(nw, report + "-npc-planned.png");
+        nw.Generate();
+        await Task.Delay(1500);
+        App.Snap(nw, report + "-npc-running.png");
+        await Until(() => !q.Busy);
+        log.Add("set made -> " + string.Join(" | ", npc.Images.Select(i => $"{i.Axis}/{i.Method} {i.Review}" + (i.Overlap is { } o ? $" overlap {o:0.00}" : ""))));
+        var images = npc.Images.Select(i => st.Gen.Store.Get(i.ImageId)).ToList();
+        log.Add("  every image saved and tagged with her: " + images.All(i => i is not null && i.NpcId == npc.Id) +
+            " | scene made with the reference: " + images.Any(i => i?.Kind == "reference" && i.Parent == reference.Id) +
+            " | caption: " + images.Last()?.NpcCaption);
+
+        // the review: the first expression drifted in the face, the rest are her
+        var firstExpression = npc.Images.First(i => i.Axis == Variants.Expression);
+        nw.ReviewImage(firstExpression);
+        nw.ToggleFlag(Drift.Face);
+        log.Add("review -> marked face: " + firstExpression.Review + " " + firstExpression.Flags + " | can accept: " + nw.CanAccept + " | " + nw.SetLine);
+        await Task.Delay(300);
+        App.Snap(nw, report + "-npc-compare.png");
+        foreach (var img in npc.Images.Where(i => i.Review == Review.Pending).ToList())
+        {
+            nw.ReviewImage(img);
+            nw.Approve();
+        }
+        log.Add("  approved the rest -> can accept: " + nw.CanAccept + " | " + nw.SetLine);
+        var folder = nw.AcceptSetForTest();
+        log.Add("  accepted -> " + (folder is null ? "no folder" : string.Join(", ", Directory.EnumerateFiles(folder).Select(Path.GetFileName))));
+
+        // the silhouette check on drawn outlines: the same figure, a wider one, a taller one
+        static byte[] Figure(int w, int h, int x0, int y0, int x1, int y1)
+        {
+            var px = new byte[w * h * 4];
+            for (var y = y0; y < y1; y++) for (var x = x0; x < x1; x++) px[(y * w + x) * 4 + 3] = 255;
+            return px;
+        }
+        var baseFig = ImageOps.Silhouette(Figure(100, 150, 30, 30, 70, 140), 100, 150)!;
+        var wider = ImageOps.CompareSilhouettes(baseFig, ImageOps.Silhouette(Figure(100, 150, 15, 30, 85, 140), 100, 150)!)!.Value;
+        var taller = ImageOps.CompareSilhouettes(baseFig, ImageOps.Silhouette(Figure(100, 150, 30, 10, 70, 140), 100, 150)!)!.Value;
+        log.Add($"silhouette check -> same {ImageOps.CompareSilhouettes(baseFig, baseFig)!.Value.Overlap:0.00} | wider {wider.Overlap:0.00} | taller height x{taller.Height:0.00} | opaque image: {ImageOps.Silhouette(Enumerable.Repeat((byte)255, 40 * 40 * 4).ToArray(), 40, 40) is null}");
+
+        // back from disk, as when the app opens again
+        window.Npcs.Reload();
+        var again = window.Npcs.Find(npc.Id)!;
+        log.Add("read back -> " + again.Name + " / " + again.Role + " / personality kept: " + (again.Personality == npc.Personality) +
+            " | species " + again.Look.Values["species"] + " | reference kept: " + (again.ReferenceId == npc.ReferenceId) +
+            " | reviews: " + string.Join(",", again.Images.Select(i => i.Review)) + " | accepted: " + (again.Accepted is not null));
+        nw.SelectNpc(again);
+        nw.OpenInStudio();
+        log.Add("open in the studio -> current is the reference: " + (st.Current?.Id == again.ReferenceId) + ", identity locked: " + wb.Catalog.IdentityVars.All(v => wb.Locks.Contains(v.Key)) + " | " + nw.Said);
+        await Task.Delay(300);
+        App.Snap(nw, report + "-npc-done.png");
+        nw.Hide();
+        wb.Reset();
     }
 
     static async Task Until(Func<bool> done, int seconds = 60)

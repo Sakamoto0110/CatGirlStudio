@@ -159,16 +159,24 @@ internal sealed class Workbench
         Update();
     }
 
+    /// <summary>Locks these fields (an NPC's identity), so poses and the dice leave them alone.</summary>
+    public void Lock(IEnumerable<string> names)
+    {
+        foreach (var n in names) Locks.Add(n);
+        Update();
+    }
+
     public void Randomize(string name)
     {
         SetRandom(name);
         Update();
     }
 
-    /// <summary>Re-rolls every reached, unlocked field (three passes, so fields a new choice opens get rolled too).</summary>
+    /// <summary>Re-rolls every reached, unlocked field (three passes, so fields a new choice opens get
+    /// rolled too). The species stays: a cat-girl does not turn human by chance (its own dice still rolls it).</summary>
     public void RandomizeAll()
     {
-        var touched = new HashSet<string>();
+        var touched = new HashSet<string> { PromptEngine.SpeciesVar };
         for (var pass = 0; pass < 3; pass++)
             foreach (var name in Engine.Build(Sel).Used)
                 if (!Locks.Contains(name) && touched.Add(name)) SetRandom(name);
@@ -234,8 +242,11 @@ internal sealed class Workbench
         var next = Engine.DefaultSelection(Engine.FindPrefab(s.PrefabId).Id);
         // the outfit starts from its defaults: a property the saved selection left at its
         // default (and so did not store) must not keep the value picked since
-        foreach (var (k, v) in Sel.Values) if (!k.StartsWith("outfit.")) next.Values[k] = v;
-        foreach (var (k, v) in Sel.Lists) next.Lists[k] = [.. v];
+        // who she is comes from the saved selection alone: a field it predates (species, the face
+        // fields) takes its default, so an older one comes back as the cat-girl it was
+        var identity = Catalog.IdentityVars.Select(v => v.Key).ToHashSet();
+        foreach (var (k, v) in Sel.Values) if (!k.StartsWith("outfit.") && !identity.Contains(k)) next.Values[k] = v;
+        foreach (var (k, v) in Sel.Lists) if (!identity.Contains(k)) next.Lists[k] = [.. v];
         foreach (var (k, v) in s.Values) next.Values[k] = v;
         foreach (var (k, v) in s.Lists) next.Lists[k] = [.. v];
         next.Custom.Clear();

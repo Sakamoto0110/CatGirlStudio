@@ -31,6 +31,21 @@ var engine = new PromptEngine(catalog, outfit);
 // spacing and placeholder leftovers, and "a" before a vowel ("a oversized"), which the outfit engine settles
 var glitch = new Regex(@"\s[.,]|\.\.|,,|, ,| {2}|\b(?:and|with)[.,]||\{\{|\{[A-Za-z]+\}|\ba [aeioAEIO]\w");
 bool Bad(string text) => text.Split('\n').Any(glitch.IsMatch);
+// a human woman has no tail or cat ears: those parts of a text sit in [cat: …]
+var catOnly = new Regex(@"(?<!twin )\btails?\b|\bcat ears?\b|\bcat-girl\b|\bpaw-like\b|\bears (?:perked|drooping|flattened)|\[|\]", RegexOptions.IgnoreCase);
+bool HasHuman = catalog.Vars.TryGetValue(PromptEngine.SpeciesVar, out var speciesVar) && speciesVar.Find("human") is not null;
+// the same selection as a human woman: a glitch or a cat-only word there is a problem too
+bool BadAsHuman(Selection s, out string why)
+{
+    why = "";
+    if (!HasHuman) return false;
+    var h = s.Clone();
+    h.Values[PromptEngine.SpeciesVar] = "human";
+    var text = engine.Build(h).Text;
+    if (Bad(text)) why = "placeholder or spacing glitch as a human woman";
+    else if (catOnly.Match(text) is { Success: true } m) why = $"\"{m.Value}\" as a human woman (wrap it in [cat: …])";
+    return why.Length > 0;
+}
 Selection Base(Prefab p)
 {
     var s = engine.DefaultSelection(p.Id);
@@ -47,6 +62,7 @@ foreach (var p in catalog.Prefabs)
     if (!catalog.Categories.Contains(p.Category)) problems.Add($"prefab {p.Id}: unknown category {p.Category}");
     var text = engine.Build(Base(p)).Text;
     if (Bad(text)) problems.Add($"prefab {p.Id}: placeholder or spacing glitch in the prompt");
+    if (BadAsHuman(Base(p), out var why)) problems.Add($"prefab {p.Id}: {why}");
     lengths.Add(text.Length);
 }
 
@@ -88,6 +104,7 @@ foreach (var def in catalog.Vars.Values)
         var s = ctx.Clone();
         if (def.Multi) s.Lists[def.Key] = [o.Id]; else s.Values[def.Key] = o.Id;
         if (Bad(engine.Build(s).Text)) problems.Add($"var {def.Key}={o.Id}: placeholder or spacing glitch");
+        if (def.Key != PromptEngine.SpeciesVar && BadAsHuman(s, out var why)) problems.Add($"var {def.Key}={o.Id}: {why}");
         foreach (Match m in Regex.Matches(o.En, @"\{\{list:([\w,.]+)\}\}"))
             foreach (var item in m.Groups[1].Value.Split(',').Where(i => catalog.Vars.ContainsKey(i)))
                 foreach (var io in catalog.Vars[item].Options.Where(x => x.En.Contains(',')))
@@ -131,7 +148,9 @@ foreach (var mode in outfit.Modes)
                     var v = s.Clone();
                     v.Values[$"outfit.{slotId}.{p.Key}"] = o.Id;
                     if (Bad(engine.Build(v).Text)) problems.Add($"{where} {p.Key}={o.Id}: placeholder or spacing glitch");
+                    if (BadAsHuman(v, out var vWhy)) problems.Add($"{where} {p.Key}={o.Id}: {vWhy}");
                 }
+            if (BadAsHuman(s, out var why)) problems.Add($"{where}: {why}");
         }
     }
 foreach (var slot in outfit.Slots.Values)
@@ -203,6 +222,19 @@ foreach (var mode in outfit.Modes)
 }
 foreach (var c in catalog.Vars.Values.Where(v => v.IsColor).SelectMany(v => v.Options))
     if (!ColorWords.IsHex(c.Field("hex"))) problems.Add($"color {c.Id}: no \"hex\" swatch");
+
+// NPCs: the identity fields and the lead of a "new scene from the reference" request
+foreach (var v in catalog.IdentityVars.Where(v => v.Multi)) problems.Add($"var {v.Key}: an identity field must be single-choice");
+if (!catalog.IdentityVars.Any()) problems.Add("no variable is marked \"identity\": NPCs would keep nothing");
+if (catalog.Blocks.TryGetValue("referenceLead", out var lead))
+    foreach (var species in speciesVar?.Options.Select(o => o.Id) ?? [])
+    {
+        var s = Base(catalog.Prefabs[0]);
+        s.Values[PromptEngine.SpeciesVar] = species;
+        var text = PromptEngine.Tidy(engine.Expand(lead, s, null));
+        if (Bad(text) || text.Contains('[') || (species == "human" && catOnly.IsMatch(text))) problems.Add($"blocks.referenceLead as {species}: glitch or cat-only words");
+    }
+else problems.Add("blocks.referenceLead is missing (the NPC window asks for new scenes with it)");
 
 Console.WriteLine($"prefabs: {catalog.Prefabs.Count} | variables: {catalog.Vars.Count} | outfit pieces: {outfit.Slots.Values.Sum(s => s.Pieces.Count)} | prompt length {lengths.Min()}-{lengths.Max()} chars");
 Console.WriteLine($"problems: {problems.Count}");

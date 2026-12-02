@@ -334,7 +334,7 @@ internal sealed class BatchWindow : Window
         {
             startImage.Source = Png.Load(store.ThumbPath(img!), 120);
             startTitle.Text = "Imagem escolhida no estúdio";
-            startInfo.Text = (img!.Kind == "edit" ? "Ajuste" : "Gerada") + "  ·  " + img.ShownSize + "  ·  " + img.Id;
+            startInfo.Text = img!.KindName + "  ·  " + img.ShownSize + "  ·  " + (img.NpcCaption ?? img.Id);
             var pending = Variants.PendingChanges(wb, img);
             startNote.Text = pending.Count == 0 ? "" : "Cada ajuste também leva o que já mudou na tela desde esta imagem: " + string.Join(", ", pending.Select(c => c.LabelPt)) + ".";
             startNote.Foreground = Ui.Res<Brush>("Muted");

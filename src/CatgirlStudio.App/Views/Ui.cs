@@ -24,6 +24,10 @@ internal static class Ui
         IconPlay = "", IconLayers = "", IconError = "", IconFace = "", IconPerson = "",
         IconPicture = "", IconPalette = "", IconRepeat = "", IconEdit = "";
 
+    // the NPC window: approve, flag drift, the people button, delete, save the set, the reference star
+    public const string IconCheck = "", IconFlag = "", IconPeople = "", IconDelete = "",
+        IconSave = "", IconStar = "", IconSync = "";
+
     static readonly FontFamily IconFont = new("Segoe Fluent Icons, Segoe MDL2 Assets");
 
     public static TextBlock Text(string text, string style = "Small", Thickness? margin = null) =>

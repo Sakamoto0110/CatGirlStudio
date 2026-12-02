@@ -9,9 +9,9 @@ Start with a pose, customize the character and outfit, then review and
 edit the English prompt. Copy it into another tool or generate and edit
 images through the OpenAI Images API.
 
-The current desktop catalog starts from a cat-girl template. Reusable NPC
-identities are a key goal so one character can appear across a set of
-expressions or outfits while keeping the same face, body, and personality.
+The desktop catalog starts from a cat-girl template, and a character can also
+be a human woman. Reusable NPC identities keep one character across a set of
+expressions, outfits, and scenes with the same face, body, and personality.
 
 The desktop interface is in Brazilian Portuguese. Prompt building, favorites,
 and the image library are local. Generating or editing an image in the app sends
@@ -98,9 +98,14 @@ parts. For example, **Blusa (montar)** lets you choose its fit, fabric,
 sleeves, collar, and trim. **Saia (montar)**, **Calça (montar)**, and
 **Vestido (montar)** add a cut and a length.
 
+**Espécie** switches between a cat-girl and a human woman. A human woman has
+no cat ears or tail, and poses and outfits describe her without them. **Sortear
+campos** keeps the species; use the field's own dice to roll it.
+
 To build a hairstyle, set **Penteado** to **Montar por partes**. You can then
 choose the cut, length, texture, bangs, and finish (**Finalização**). The other
-**Penteado** options are ready-made shortcuts. The **Corpo** group sets
+**Penteado** options are ready-made shortcuts. **Formato dos olhos** and
+**Marca no rosto** add defining facial features. The **Corpo** group sets
 height, build, and drawing proportions. These fields add nothing to the prompt
 until you choose a value.
 
@@ -109,10 +114,44 @@ groups. When one of these lists opens, a search box appears. Matching ignores
 case and accents, and searching for a group name shows the whole group. Press
 Enter to select the first match.
 
+### NPCs
+
+Click **NPCs** at the top of the studio to keep a character for reuse. **Nova
+NPC** saves who she is from the fields on screen: species, face, hair, and
+body. Her current outfit becomes her usual outfit. Give her a name, a role,
+and a personality. The window saves them as you type.
+
+1. **Retrato de referência** generates a neutral portrait: facing the viewer,
+   with a calm expression, on a transparent background, in her usual outfit.
+   Choose a framing first. The first portrait becomes her reference. You can
+   also use the image chosen in the studio.
+2. **Variações** start from the reference. Expressions and outfits are targeted
+   edits of it, so only that one thing changes. **Cenas** creates a new image
+   with a new pose, framing, and background, and attaches the reference so she
+   stays the same character. Add the variations to the queue, check the
+   estimated cost, and click **Gerar**.
+
+Each image enters her set for review. Click an image, or click **Revisar**, to
+compare it with the reference side by side. Approve it, or mark what drifted:
+**Rosto**, **Silhueta**, or **Proporções**. For an expression or outfit edit on
+a transparent background, the app compares the outline with the reference and
+suggests a silhouette or proportion change. **Refazer** generates a variation
+again, and **Usar como referência** makes the next variations start from that
+image. When no image remains to review, **Aceitar conjunto** copies the
+approved images to `npcs\<name>` in the image folder, with an `npc.json` that
+lists them.
+
+**Abrir no estúdio** opens her reference portrait in the studio and locks her
+species, face, hair, and body fields. Each NPC image's JSON sidecar names the
+NPC and what the image shows. NPCs are saved in `npcs.json` with the
+favorites.
+
+### Colors, layout, and files
+
 Use **Outra cor…** on a supported color field to enter a custom hex color.
 Drag the panel dividers to resize them, or double-click one to reset it.
 
-By default, state and favorites live in `%AppData%\CatgirlStudio`, and images
+By default, state, favorites, and NPCs live in `%AppData%\CatgirlStudio`, and images
 live in the Windows Pictures folder under `Catgirls\api`. Wallpaper presets crop
 to 2560×1080, 1920×1080, or 1080×1920 on save.
 
